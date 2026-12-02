@@ -86,10 +86,11 @@
     const markColors = [...mkf].some((x) => x !== 'none');
     const kf = $('cab-kids').value;
     const af = $('cab-award').value;   // фільтр «Нагороди» — теж серед закритих (нагороди вручають і по архівних справах)   // фільтр «Анкета «Діти»» — шукаємо і серед закритих (розсилки йдуть і їм)
-    const showClosed = !!preset || quick === 'closed' || !!q || markColors || !!kf || !!af || statuses.some((s) => s.name === stSel && s.closed);
+    const dgf = !!($('cab-dobl').value || $('cab-dplace').value);   // місце загибелі — шукаємо і серед закритих
+    const showClosed = !!preset || quick === 'closed' || !!q || markColors || !!kf || !!af || dgf || statuses.some((s) => s.name === stSel && s.closed);
     if (showClosed && !withClosed && closedTotal) {
       // «Завершені» або завершений статус — потрібні всі; пошук і мітки — лише знайдені / позначені (сервер шукає сам)
-      if (quick === 'closed' || kf || af || statuses.some((s) => s.name === stSel && s.closed)) { withClosed = true; $('cab-status-line').textContent = 'Довантажуємо закриті справи…'; load(); }
+      if (quick === 'closed' || kf || af || dgf || statuses.some((s) => s.name === stSel && s.closed)) { withClosed = true; $('cab-status-line').textContent = 'Довантажуємо закриті справи…'; load(); }
       else wantClosed($('cab-search').value.trim(), markColors);
     }
     return cases.filter((c) => {

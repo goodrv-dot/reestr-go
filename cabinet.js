@@ -341,8 +341,7 @@ window.Cabinet = (() => {
     const on = module === '200' && dgeo.size > 0;
     $('cab-dobl').hidden = !on; $('cab-dplace').hidden = !on;
     if (!on) { $('cab-dobl').value = ''; $('cab-dplace').value = ''; return; }
-    const ids = new Set(cases.map((c) => c.id));
-    const geo = [...dgeo].filter(([id]) => ids.has(id)).map(([, g]) => g);
+    const geo = [...dgeo.values()];   // усі справи модуля, і завершені теж
     const cnt = (arr) => { const m = new Map(); arr.forEach((k) => m.set(k, (m.get(k) || 0) + 1)); return m; };
     const byUa = (a, b) => (a[0].includes('(рф)') || a[0] === 'Росія') - (b[0].includes('(рф)') || b[0] === 'Росія') || b[1] - a[1] || a[0].localeCompare(b[0], 'uk');
     const so = $('cab-dobl'), vo = so.value;
@@ -707,10 +706,11 @@ window.Cabinet = (() => {
     const markColors = [...mkf].some((x) => x !== 'none');
     const kf = $('cab-kids').value;
     const af = $('cab-award').value;   // фільтр «Нагороди» — теж серед закритих (нагороди вручають і по архівних справах)   // фільтр «Анкета «Діти»» — шукаємо і серед закритих (розсилки йдуть і їм)
-    const showClosed = !!preset || quick === 'closed' || !!q || markColors || !!kf || !!af || statuses.some((s) => s.name === stSel && s.closed);
+    const dgf = !!($('cab-dobl').value || $('cab-dplace').value);   // місце загибелі — шукаємо і серед закритих
+    const showClosed = !!preset || quick === 'closed' || !!q || markColors || !!kf || !!af || dgf || statuses.some((s) => s.name === stSel && s.closed);
     if (showClosed && !withClosed && closedTotal) {
       // «Завершені» або завершений статус — потрібні всі; пошук і мітки — лише знайдені / позначені (сервер шукає сам)
-      if (quick === 'closed' || kf || af || statuses.some((s) => s.name === stSel && s.closed)) { withClosed = true; $('cab-status-line').textContent = 'Довантажуємо закриті справи…'; load(); }
+      if (quick === 'closed' || kf || af || dgf || statuses.some((s) => s.name === stSel && s.closed)) { withClosed = true; $('cab-status-line').textContent = 'Довантажуємо закриті справи…'; load(); }
       else wantClosed($('cab-search').value.trim(), markColors);
     }
     return cases.filter((c) => {

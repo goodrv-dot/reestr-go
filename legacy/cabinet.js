@@ -500,8 +500,7 @@ window.Cabinet = (() => {
       $("cab-dplace").value = "";
       return;
     }
-    const ids = new Set(cases.map((c) => c.id));
-    const geo = [...dgeo].filter(([id]) => ids.has(id)).map(([, g]) => g);
+    const geo = [...dgeo.values()];
     const cnt = (arr) => {
       const m = /* @__PURE__ */ new Map();
       arr.forEach((k) => m.set(k, (m.get(k) || 0) + 1));
@@ -1005,9 +1004,10 @@ window.Cabinet = (() => {
     const markColors = [...mkf].some((x) => x !== "none");
     const kf = $("cab-kids").value;
     const af = $("cab-award").value;
-    const showClosed = !!preset || quick === "closed" || !!q || markColors || !!kf || !!af || statuses.some((s) => s.name === stSel && s.closed);
+    const dgf = !!($("cab-dobl").value || $("cab-dplace").value);
+    const showClosed = !!preset || quick === "closed" || !!q || markColors || !!kf || !!af || dgf || statuses.some((s) => s.name === stSel && s.closed);
     if (showClosed && !withClosed && closedTotal) {
-      if (quick === "closed" || kf || af || statuses.some((s) => s.name === stSel && s.closed)) {
+      if (quick === "closed" || kf || af || dgf || statuses.some((s) => s.name === stSel && s.closed)) {
         withClosed = true;
         $("cab-status-line").textContent = "Довантажуємо закриті справи…";
         load();

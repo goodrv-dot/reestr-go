@@ -49,6 +49,29 @@
     render(); badge();
   }
 
+  // «Місце загибелі» (200): область → населені пункти цієї області, з кількістю справ
+  function fillDeath() {
+    const on = module === '200' && dgeo.size > 0;
+    $('cab-dobl').hidden = !on; $('cab-dplace').hidden = !on;
+    if (!on) { $('cab-dobl').value = ''; $('cab-dplace').value = ''; return; }
+    const ids = new Set(cases.map((c) => c.id));
+    const geo = [...dgeo].filter(([id]) => ids.has(id)).map(([, g]) => g);
+    const cnt = (arr) => { const m = new Map(); arr.forEach((k) => m.set(k, (m.get(k) || 0) + 1)); return m; };
+    const byUa = (a, b) => (a[0].includes('(рф)') || a[0] === 'Росія') - (b[0].includes('(рф)') || b[0] === 'Росія') || b[1] - a[1] || a[0].localeCompare(b[0], 'uk');
+    const so = $('cab-dobl'), vo = so.value;
+    so.innerHTML = '<option value="">Місце загибелі: усі області</option><option value="none">— не вказано / не розпізнано —</option>';
+    const olab = (o) => (/обл|^м\. |^Росія$/.test(o) ? o : o + ' обл.');
+    [...cnt(geo.filter((g) => g.o).map((g) => g.o))].sort(byUa).forEach(([o, n]) => so.add(new Option(`${olab(o)} (${n})`, o)));
+    so.value = [...so.options].some((x) => x.value === vo) ? vo : '';
+    const ob = so.value;
+    const sp = $('cab-dplace'), vp = sp.value;
+    const pool = geo.filter((g) => g.p && (!ob || ob === 'none' ? true : g.o === ob));
+    sp.innerHTML = `<option value="">${ob && ob !== 'none' ? 'Усі н.п. області' : 'Місто / н.п. загибелі: усі'}</option>`;
+    [...cnt(pool.map((g) => g.p))].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'uk')).forEach(([p, n]) => sp.add(new Option(`${p} (${n})`, p)));
+    sp.disabled = ob === 'none';
+    sp.value = [...sp.options].some((x) => x.value === vp) ? vp : '';
+  }
+
   function fillFilters() {
     const keep = (id) => $(id).value;
     const fill = (id, items, all) => {
@@ -66,6 +89,7 @@
       fill('cab-region', [['none', '— без регіону —'], ...[...regions].map(([id, n]) => [String(id), n])], 'Усі регіони'); }
     { const { units } = Persons.ctx();
       fill('cab-unit', [['none', '— без бригади —'], ...[...units].map(([id, n]) => [String(id), n])], 'Усі бригади'); }
+    fillDeath();
     { const sel = $('cab-award'), v = sel.value;
       sel.querySelectorAll('option[data-t]').forEach((o) => o.remove());
       awardTypes.forEach((t) => { const o = new Option('· ' + t.name, 't:' + t.id); o.dataset.t = '1'; sel.add(o); });

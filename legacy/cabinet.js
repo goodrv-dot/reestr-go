@@ -18,6 +18,7 @@ window.Cabinet = (() => {
   let awardTypes = [];
   const AWARD_SEL = "case_awards(id, award_type_id, award_other, posthumous, status, recipient_person_id, handed_at, handed_by, doc_no, note)";
   let listY = null, lastOpened = null;
+  let dgeo = /* @__PURE__ */ new Map();
   let marks = /* @__PURE__ */ new Map();
   const MARK_COLORS = ["#d64545", "#e8912d", "#e3c13b", "#3f9a5a", "#3b7dd8"];
   const MARK_NAMES = ["червона", "помаранчева", "жовта", "зелена", "синя"];
@@ -114,7 +115,12 @@ window.Cabinet = (() => {
       }
       render();
     });
-    ["cab-search", "cab-status", "cab-exec", "cab-resp", "cab-mark", "cab-cell", "cab-region", "cab-unit", "cab-kids", "cab-award", "cab-from", "cab-to"].forEach((id) => $(id).addEventListener("input", render));
+    ["cab-search", "cab-status", "cab-exec", "cab-resp", "cab-mark", "cab-cell", "cab-region", "cab-unit", "cab-dobl", "cab-dplace", "cab-kids", "cab-award", "cab-from", "cab-to"].forEach((id) => $(id).addEventListener("input", render));
+    $("cab-dobl").addEventListener("change", () => {
+      $("cab-dplace").value = "";
+      fillDeath();
+      render();
+    });
     $("cab-date-clear").addEventListener("click", () => {
       $("cab-from").value = "";
       $("cab-to").value = "";
@@ -285,7 +291,22 @@ window.Cabinet = (() => {
         if (!data || data.length < 1e3) break;
       }
     }
+    const dg = /* @__PURE__ */ new Map();
+    if (module === "200") {
+      for (let from = 0; ; from += 1e3) {
+        const { data, error } = await db.from("case_death_geo").select("case_id, oblast, place").order("case_id").range(from, from + 999);
+        if (error) {
+          console.error(error);
+          break;
+        }
+        (data || []).forEach((r) => {
+          if (r.oblast || r.place) dg.set(r.case_id, { o: r.oblast || "", p: r.place || "" });
+        });
+        if (!data || data.length < 1e3) break;
+      }
+    }
     if (my !== loadSeq) return;
+    dgeo = dg;
     marks = mk;
     cases = list;
     seen = new Map((sn.data || []).map((r) => [r.case_id, r.seen_at]));
@@ -470,6 +491,36 @@ window.Cabinet = (() => {
     render();
     badge();
   }
+  function fillDeath() {
+    const on = module === "200" && dgeo.size > 0;
+    $("cab-dobl").hidden = !on;
+    $("cab-dplace").hidden = !on;
+    if (!on) {
+      $("cab-dobl").value = "";
+      $("cab-dplace").value = "";
+      return;
+    }
+    const ids = new Set(cases.map((c) => c.id));
+    const geo = [...dgeo].filter(([id]) => ids.has(id)).map(([, g]) => g);
+    const cnt = (arr) => {
+      const m = /* @__PURE__ */ new Map();
+      arr.forEach((k) => m.set(k, (m.get(k) || 0) + 1));
+      return m;
+    };
+    const byUa = (a, b) => (a[0].includes("(рф)") || a[0] === "Росія") - (b[0].includes("(рф)") || b[0] === "Росія") || b[1] - a[1] || a[0].localeCompare(b[0], "uk");
+    const so = $("cab-dobl"), vo = so.value;
+    so.innerHTML = '<option value="">Місце загибелі: усі області</option><option value="none">— не вказано / не розпізнано —</option>';
+    const olab = (o) => /обл|^м\. |^Росія$/.test(o) ? o : o + " обл.";
+    [...cnt(geo.filter((g) => g.o).map((g) => g.o))].sort(byUa).forEach(([o, n]) => so.add(new Option(`${olab(o)} (${n})`, o)));
+    so.value = [...so.options].some((x) => x.value === vo) ? vo : "";
+    const ob = so.value;
+    const sp = $("cab-dplace"), vp = sp.value;
+    const pool = geo.filter((g) => g.p && (!ob || ob === "none" ? true : g.o === ob));
+    sp.innerHTML = `<option value="">${ob && ob !== "none" ? "Усі н.п. області" : "Місто / н.п. загибелі: усі"}</option>`;
+    [...cnt(pool.map((g) => g.p))].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "uk")).forEach(([p, n]) => sp.add(new Option(`${p} (${n})`, p)));
+    sp.disabled = ob === "none";
+    sp.value = [...sp.options].some((x) => x.value === vp) ? vp : "";
+  }
   function fillFilters() {
     const keep2 = (id) => $(id).value;
     const fill = (id, items, all) => {
@@ -492,6 +543,7 @@ window.Cabinet = (() => {
       const { units } = Persons.ctx();
       fill("cab-unit", [["none", "— без бригади —"], ...[...units].map(([id, n]) => [String(id), n])], "Усі бригади");
     }
+    fillDeath();
     {
       const sel = $("cab-award"), v = sel.value;
       sel.querySelectorAll("option[data-t]").forEach((o) => o.remove());
@@ -726,7 +778,7 @@ window.Cabinet = (() => {
     const reset = () => {
       quick = "";
       preset = null;
-      ["cab-search", "cab-status", "cab-exec", "cab-resp", "cab-mark", "cab-cell", "cab-region", "cab-unit", "cab-kids", "cab-award", "cab-from", "cab-to"].forEach((id) => {
+      ["cab-search", "cab-status", "cab-exec", "cab-resp", "cab-mark", "cab-cell", "cab-region", "cab-unit", "cab-dobl", "cab-dplace", "cab-kids", "cab-award", "cab-from", "cab-to"].forEach((id) => {
         $(id).value = "";
       });
     };
@@ -803,7 +855,7 @@ window.Cabinet = (() => {
     syncMarkFilter();
     $("cab-reset").addEventListener("click", () => clearFilters());
   }
-  const FILTER_IDS = ["cab-search", "cab-status", "cab-exec", "cab-resp", "cab-mark", "cab-cell", "cab-region", "cab-unit", "cab-kids", "cab-award", "cab-from", "cab-to"];
+  const FILTER_IDS = ["cab-search", "cab-status", "cab-exec", "cab-resp", "cab-mark", "cab-cell", "cab-region", "cab-unit", "cab-dobl", "cab-dplace", "cab-kids", "cab-award", "cab-from", "cab-to"];
   function clearFilters(silent) {
     if (!silent && $("cab-date-clear")) $("cab-date-clear").hidden = true;
     FILTER_IDS.forEach((id) => {
@@ -814,6 +866,7 @@ window.Cabinet = (() => {
     preset = null;
     page = 1;
     syncMarkFilter();
+    fillDeath();
     if (!silent) render();
   }
   function syncMarkFilter() {
@@ -945,7 +998,7 @@ window.Cabinet = (() => {
   }
   function filtered() {
     const q = $("cab-search").value.trim().toLowerCase();
-    const st = $("cab-status").value, ex = $("cab-exec").value, rs = $("cab-resp").value, ce = $("cab-cell").value, rg = $("cab-region").value, un = $("cab-unit").value;
+    const st = $("cab-status").value, ex = $("cab-exec").value, rs = $("cab-resp").value, ce = $("cab-cell").value, rg = $("cab-region").value, un = $("cab-unit").value, dob = $("cab-dobl").value, dpl = $("cab-dplace").value;
     const mkf = new Set($("cab-mark").value.split(",").filter(Boolean));
     const from = $("cab-from").value, to = $("cab-to").value;
     const stSel = $("cab-status").value;
@@ -987,6 +1040,11 @@ window.Cabinet = (() => {
       {
         const r = c.person && c.person.region_id;
         if (rg === "none" ? r : rg && String(r) !== rg) return false;
+      }
+      if (dob || dpl) {
+        const g = dgeo.get(c.id);
+        if (dob === "none" ? g && g.o : dob && (!g || g.o !== dob)) return false;
+        if (dpl && (!g || g.p !== dpl)) return false;
       }
       {
         const u = c.person && c.person.mp_unit_id;
@@ -1055,7 +1113,7 @@ window.Cabinet = (() => {
     syncMarkFilter();
     const list = sorted(filtered());
     lastList = list;
-    const sig = [module, quick, ...["cab-search", "cab-status", "cab-exec", "cab-resp", "cab-mark", "cab-cell", "cab-region", "cab-unit", "cab-kids", "cab-award", "cab-from", "cab-to", "cab-sort"].map((id) => $(id).value), $("cab-pin").checked, preset ? preset.label : ""].join("|");
+    const sig = [module, quick, ...["cab-search", "cab-status", "cab-exec", "cab-resp", "cab-mark", "cab-cell", "cab-region", "cab-unit", "cab-dobl", "cab-dplace", "cab-kids", "cab-award", "cab-from", "cab-to", "cab-sort"].map((id) => $(id).value), $("cab-pin").checked, preset ? preset.label : ""].join("|");
     if (sig !== lastSig) {
       page = 1;
       lastSig = sig;
@@ -3650,7 +3708,7 @@ ${ex.name}
     preset = { ids: new Set(ids), label };
     withClosed = true;
     closedFor = mod;
-    ["cab-search", "cab-status", "cab-exec", "cab-resp", "cab-mark", "cab-cell", "cab-region", "cab-unit", "cab-kids", "cab-award", "cab-from", "cab-to"].forEach((id) => {
+    ["cab-search", "cab-status", "cab-exec", "cab-resp", "cab-mark", "cab-cell", "cab-region", "cab-unit", "cab-dobl", "cab-dplace", "cab-kids", "cab-award", "cab-from", "cab-to"].forEach((id) => {
       $(id).value = "";
     });
     if (!$("cab-case").hidden) {

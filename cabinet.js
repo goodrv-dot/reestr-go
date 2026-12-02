@@ -13,6 +13,7 @@ window.Cabinet = (() => {
   let awardTypes = [];          // довідник видів нагород [{id, name}] (таблиця award_types)
   const AWARD_SEL = 'case_awards(id, award_type_id, award_other, posthumous, status, recipient_person_id, handed_at, handed_by, doc_no, note)';
   let listY = null, lastOpened = null;   // місце в списку справ і остання відкрита справа (повернення «Назад» — туди ж)
+  let dgeo = new Map();         // case_id → {o, p} — місце загибелі (200): область і населений пункт, розібрані з тексту
   let marks = new Map();        // case_id → [1..5] — особисті мітки адміністратора
   const MARK_COLORS = ['#d64545', '#e8912d', '#e3c13b', '#3f9a5a', '#3b7dd8'];
   const MARK_NAMES = ['червона', 'помаранчева', 'жовта', 'зелена', 'синя'];
@@ -75,7 +76,8 @@ window.Cabinet = (() => {
     try { $('cab-pin').checked = localStorage.getItem('cab_pin') !== '0'; } catch { /* ок */ }
     $('cab-pin').addEventListener('change', () => { try { localStorage.setItem('cab_pin', $('cab-pin').checked ? '1' : '0'); } catch { /* ок */ } render(); });
     $('cab-sort').addEventListener('change', () => { try { localStorage.setItem('cab_sort', $('cab-sort').value); } catch { /* ок */ } render(); });
-    ['cab-search', 'cab-status', 'cab-exec', 'cab-resp', 'cab-mark', 'cab-cell', 'cab-region', 'cab-unit', 'cab-kids', 'cab-award', 'cab-from', 'cab-to'].forEach((id) => $(id).addEventListener('input', render));
+    ['cab-search', 'cab-status', 'cab-exec', 'cab-resp', 'cab-mark', 'cab-cell', 'cab-region', 'cab-unit', 'cab-dobl', 'cab-dplace', 'cab-kids', 'cab-award', 'cab-from', 'cab-to'].forEach((id) => $(id).addEventListener('input', render));
+    $('cab-dobl').addEventListener('change', () => { $('cab-dplace').value = ''; fillDeath(); render(); });
     $('cab-date-clear').addEventListener('click', () => { $('cab-from').value = ''; $('cab-to').value = ''; render(); });
     document.querySelectorAll('.cab-quick').forEach((b) => b.addEventListener('click', () => { quick = quick === b.dataset.q ? '' : b.dataset.q; render(); }));
     $('cab-back').addEventListener('click', closeCase);
@@ -208,7 +210,18 @@ window.Cabinet = (() => {
         if (!data || data.length < 1000) break;
       }
     }
+    // місце загибелі (лише 200): область / населений пункт — для фільтрів
+    const dg = new Map();
+    if (module === '200') {
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await db.from('case_death_geo').select('case_id, oblast, place').order('case_id').range(from, from + 999);
+        if (error) { console.error(error); break; }
+        (data || []).forEach((r) => { if (r.oblast || r.place) dg.set(r.case_id, { o: r.oblast || '', p: r.place || '' }); });
+        if (!data || data.length < 1000) break;
+      }
+    }
     if (my !== loadSeq) return;
+    dgeo = dg;
     marks = mk;
     cases = list;
     seen = new Map((sn.data || []).map((r) => [r.case_id, r.seen_at]));
@@ -323,6 +336,29 @@ window.Cabinet = (() => {
     render(); badge();
   }
 
+  // «Місце загибелі» (200): область → населені пункти цієї області, з кількістю справ
+  function fillDeath() {
+    const on = module === '200' && dgeo.size > 0;
+    $('cab-dobl').hidden = !on; $('cab-dplace').hidden = !on;
+    if (!on) { $('cab-dobl').value = ''; $('cab-dplace').value = ''; return; }
+    const ids = new Set(cases.map((c) => c.id));
+    const geo = [...dgeo].filter(([id]) => ids.has(id)).map(([, g]) => g);
+    const cnt = (arr) => { const m = new Map(); arr.forEach((k) => m.set(k, (m.get(k) || 0) + 1)); return m; };
+    const byUa = (a, b) => (a[0].includes('(рф)') || a[0] === 'Росія') - (b[0].includes('(рф)') || b[0] === 'Росія') || b[1] - a[1] || a[0].localeCompare(b[0], 'uk');
+    const so = $('cab-dobl'), vo = so.value;
+    so.innerHTML = '<option value="">Місце загибелі: усі області</option><option value="none">— не вказано / не розпізнано —</option>';
+    const olab = (o) => (/обл|^м\. |^Росія$/.test(o) ? o : o + ' обл.');
+    [...cnt(geo.filter((g) => g.o).map((g) => g.o))].sort(byUa).forEach(([o, n]) => so.add(new Option(`${olab(o)} (${n})`, o)));
+    so.value = [...so.options].some((x) => x.value === vo) ? vo : '';
+    const ob = so.value;
+    const sp = $('cab-dplace'), vp = sp.value;
+    const pool = geo.filter((g) => g.p && (!ob || ob === 'none' ? true : g.o === ob));
+    sp.innerHTML = `<option value="">${ob && ob !== 'none' ? 'Усі н.п. області' : 'Місто / н.п. загибелі: усі'}</option>`;
+    [...cnt(pool.map((g) => g.p))].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'uk')).forEach(([p, n]) => sp.add(new Option(`${p} (${n})`, p)));
+    sp.disabled = ob === 'none';
+    sp.value = [...sp.options].some((x) => x.value === vp) ? vp : '';
+  }
+
   function fillFilters() {
     const keep = (id) => $(id).value;
     const fill = (id, items, all) => {
@@ -340,6 +376,7 @@ window.Cabinet = (() => {
       fill('cab-region', [['none', '— без регіону —'], ...[...regions].map(([id, n]) => [String(id), n])], 'Усі регіони'); }
     { const { units } = Persons.ctx();
       fill('cab-unit', [['none', '— без бригади —'], ...[...units].map(([id, n]) => [String(id), n])], 'Усі бригади'); }
+    fillDeath();
     { const sel = $('cab-award'), v = sel.value;
       sel.querySelectorAll('option[data-t]').forEach((o) => o.remove());
       awardTypes.forEach((t) => { const o = new Option('· ' + t.name, 't:' + t.id); o.dataset.t = '1'; sel.add(o); });
@@ -503,7 +540,7 @@ window.Cabinet = (() => {
         t.tBodies[0].appendChild(tr);
       });
     };
-    const reset = () => { quick = ''; preset = null; ['cab-search', 'cab-status', 'cab-exec', 'cab-resp', 'cab-mark', 'cab-cell', 'cab-region', 'cab-unit', 'cab-kids', 'cab-award', 'cab-from', 'cab-to'].forEach((id) => { $(id).value = ''; }); };
+    const reset = () => { quick = ''; preset = null; ['cab-search', 'cab-status', 'cab-exec', 'cab-resp', 'cab-mark', 'cab-cell', 'cab-region', 'cab-unit', 'cab-dobl', 'cab-dplace', 'cab-kids', 'cab-award', 'cab-from', 'cab-to'].forEach((id) => { $(id).value = ''; }); };
     table('cab-load-exec', stat((c) => c.executor_id || ''), (k) => (k ? staff.get(k) || '(невідомий)' : '— без виконавця —'),
       (k) => { reset(); $('cab-exec').value = k || 'none'; render(); }, false);
     table('cab-load-cell', stat((c) => c.cell_id || 0), (k) => (k ? cells.get(k) || '—' : '— без осередку —'),
@@ -548,12 +585,12 @@ window.Cabinet = (() => {
     syncMarkFilter();
     $('cab-reset').addEventListener('click', () => clearFilters());
   }
-  const FILTER_IDS = ['cab-search', 'cab-status', 'cab-exec', 'cab-resp', 'cab-mark', 'cab-cell', 'cab-region', 'cab-unit', 'cab-kids', 'cab-award', 'cab-from', 'cab-to'];
+  const FILTER_IDS = ['cab-search', 'cab-status', 'cab-exec', 'cab-resp', 'cab-mark', 'cab-cell', 'cab-region', 'cab-unit', 'cab-dobl', 'cab-dplace', 'cab-kids', 'cab-award', 'cab-from', 'cab-to'];
   function clearFilters(silent) {
     if (!silent && $('cab-date-clear')) $('cab-date-clear').hidden = true;
     FILTER_IDS.forEach((id) => { const el = $(id); if (el) el.value = ''; });
     quick = ''; preset = null; page = 1;
-    syncMarkFilter();
+    syncMarkFilter(); fillDeath();
     if (!silent) render();
   }
   function syncMarkFilter() {
@@ -662,7 +699,7 @@ window.Cabinet = (() => {
 
   function filtered() {
     const q = $('cab-search').value.trim().toLowerCase();
-    const st = $('cab-status').value, ex = $('cab-exec').value, rs = $('cab-resp').value, ce = $('cab-cell').value, rg = $('cab-region').value, un = $('cab-unit').value;
+    const st = $('cab-status').value, ex = $('cab-exec').value, rs = $('cab-resp').value, ce = $('cab-cell').value, rg = $('cab-region').value, un = $('cab-unit').value, dob = $('cab-dobl').value, dpl = $('cab-dplace').value;
     const mkf = new Set($('cab-mark').value.split(',').filter(Boolean));
     const from = $('cab-from').value, to = $('cab-to').value;
     const stSel = $('cab-status').value;
@@ -695,6 +732,7 @@ window.Cabinet = (() => {
       if (af && !awardMatch(c, af)) return false;
       if (ce === 'none' ? c.cell_id : ce && String(c.cell_id) !== ce) return false;
       { const r = c.person && c.person.region_id; if (rg === 'none' ? r : rg && String(r) !== rg) return false; }
+      if (dob || dpl) { const g = dgeo.get(c.id); if (dob === 'none' ? g && g.o : dob && (!g || g.o !== dob)) return false; if (dpl && (!g || g.p !== dpl)) return false; }
       { const u = c.person && c.person.mp_unit_id; if (un === 'none' ? u : un && String(u) !== un) return false; }
       if (quick === 'mine' && c.executor_id !== me) return false;
       if (quick === 'overdue' && !(c.next && c.next.overdue)) return false;
@@ -755,7 +793,7 @@ window.Cabinet = (() => {
     syncMarkFilter();
     const list = sorted(filtered());
     lastList = list;
-    const sig = [module, quick, ...['cab-search', 'cab-status', 'cab-exec', 'cab-resp', 'cab-mark', 'cab-cell', 'cab-region', 'cab-unit', 'cab-kids', 'cab-award', 'cab-from', 'cab-to', 'cab-sort'].map((id) => $(id).value), $('cab-pin').checked, preset ? preset.label : ''].join('|');
+    const sig = [module, quick, ...['cab-search', 'cab-status', 'cab-exec', 'cab-resp', 'cab-mark', 'cab-cell', 'cab-region', 'cab-unit', 'cab-dobl', 'cab-dplace', 'cab-kids', 'cab-award', 'cab-from', 'cab-to', 'cab-sort'].map((id) => $(id).value), $('cab-pin').checked, preset ? preset.label : ''].join('|');
     if (sig !== lastSig) { page = 1; lastSig = sig; }
     const pages = Math.max(1, Math.ceil(list.length / PAGE)); if (page > pages) page = pages;
     // лічильники швидких фільтрів — з урахуванням усіх інших фільтрів (виконавець, статус, осередок, пошук…)
@@ -2337,7 +2375,7 @@ window.Cabinet = (() => {
   // Відкрити кабінет із готовою вибіркою справ (з дашборда)
   function openPreset(mod, ids, label) {
     module = mod; quick = ''; preset = { ids: new Set(ids), label }; withClosed = true; closedFor = mod;
-    ['cab-search', 'cab-status', 'cab-exec', 'cab-resp', 'cab-mark', 'cab-cell', 'cab-region', 'cab-unit', 'cab-kids', 'cab-award', 'cab-from', 'cab-to'].forEach((id) => { $(id).value = ''; });
+    ['cab-search', 'cab-status', 'cab-exec', 'cab-resp', 'cab-mark', 'cab-cell', 'cab-region', 'cab-unit', 'cab-dobl', 'cab-dplace', 'cab-kids', 'cab-award', 'cab-from', 'cab-to'].forEach((id) => { $(id).value = ''; });
     if (!$('cab-case').hidden) { $('cab-case').hidden = true; $('cab-list').hidden = false; current = null; }
     document.querySelector('.tab[data-tab="cabinet"]').click();
   }

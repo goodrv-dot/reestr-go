@@ -78,7 +78,7 @@
 
   function filtered() {
     const q = $('cab-search').value.trim().toLowerCase();
-    const st = $('cab-status').value, ex = $('cab-exec').value, rs = $('cab-resp').value, ce = $('cab-cell').value, rg = $('cab-region').value, un = $('cab-unit').value;
+    const st = $('cab-status').value, ex = $('cab-exec').value, rs = $('cab-resp').value, ce = $('cab-cell').value, rg = $('cab-region').value, un = $('cab-unit').value, dob = $('cab-dobl').value, dpl = $('cab-dplace').value;
     const mkf = new Set($('cab-mark').value.split(',').filter(Boolean));
     const from = $('cab-from').value, to = $('cab-to').value;
     const stSel = $('cab-status').value;
@@ -111,6 +111,7 @@
       if (af && !awardMatch(c, af)) return false;
       if (ce === 'none' ? c.cell_id : ce && String(c.cell_id) !== ce) return false;
       { const r = c.person && c.person.region_id; if (rg === 'none' ? r : rg && String(r) !== rg) return false; }
+      if (dob || dpl) { const g = dgeo.get(c.id); if (dob === 'none' ? g && g.o : dob && (!g || g.o !== dob)) return false; if (dpl && (!g || g.p !== dpl)) return false; }
       { const u = c.person && c.person.mp_unit_id; if (un === 'none' ? u : un && String(u) !== un) return false; }
       if (quick === 'mine' && c.executor_id !== me) return false;
       if (quick === 'overdue' && !(c.next && c.next.overdue)) return false;
@@ -171,7 +172,7 @@
     syncMarkFilter();
     const list = sorted(filtered());
     lastList = list;
-    const sig = [module, quick, ...['cab-search', 'cab-status', 'cab-exec', 'cab-resp', 'cab-mark', 'cab-cell', 'cab-region', 'cab-unit', 'cab-kids', 'cab-award', 'cab-from', 'cab-to', 'cab-sort'].map((id) => $(id).value), $('cab-pin').checked, preset ? preset.label : ''].join('|');
+    const sig = [module, quick, ...['cab-search', 'cab-status', 'cab-exec', 'cab-resp', 'cab-mark', 'cab-cell', 'cab-region', 'cab-unit', 'cab-dobl', 'cab-dplace', 'cab-kids', 'cab-award', 'cab-from', 'cab-to', 'cab-sort'].map((id) => $(id).value), $('cab-pin').checked, preset ? preset.label : ''].join('|');
     if (sig !== lastSig) { page = 1; lastSig = sig; }
     const pages = Math.max(1, Math.ceil(list.length / PAGE)); if (page > pages) page = pages;
     // лічильники швидких фільтрів — з урахуванням усіх інших фільтрів (виконавець, статус, осередок, пошук…)

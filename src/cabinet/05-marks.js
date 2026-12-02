@@ -37,12 +37,12 @@
     syncMarkFilter();
     $('cab-reset').addEventListener('click', () => clearFilters());
   }
-  const FILTER_IDS = ['cab-search', 'cab-status', 'cab-exec', 'cab-resp', 'cab-mark', 'cab-cell', 'cab-region', 'cab-unit', 'cab-kids', 'cab-award', 'cab-from', 'cab-to'];
+  const FILTER_IDS = ['cab-search', 'cab-status', 'cab-exec', 'cab-resp', 'cab-mark', 'cab-cell', 'cab-region', 'cab-unit', 'cab-dobl', 'cab-dplace', 'cab-kids', 'cab-award', 'cab-from', 'cab-to'];
   function clearFilters(silent) {
     if (!silent && $('cab-date-clear')) $('cab-date-clear').hidden = true;
     FILTER_IDS.forEach((id) => { const el = $(id); if (el) el.value = ''; });
     quick = ''; preset = null; page = 1;
-    syncMarkFilter();
+    syncMarkFilter(); fillDeath();
     if (!silent) render();
   }
   function syncMarkFilter() {

@@ -108,7 +108,18 @@
         if (!data || data.length < 1000) break;
       }
     }
+    // місце загибелі (лише 200): область / населений пункт — для фільтрів
+    const dg = new Map();
+    if (module === '200') {
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await db.from('case_death_geo').select('case_id, oblast, place').order('case_id').range(from, from + 999);
+        if (error) { console.error(error); break; }
+        (data || []).forEach((r) => { if (r.oblast || r.place) dg.set(r.case_id, { o: r.oblast || '', p: r.place || '' }); });
+        if (!data || data.length < 1000) break;
+      }
+    }
     if (my !== loadSeq) return;
+    dgeo = dg;
     marks = mk;
     cases = list;
     seen = new Map((sn.data || []).map((r) => [r.case_id, r.seen_at]));

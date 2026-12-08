@@ -86,7 +86,8 @@
     const markColors = [...mkf].some((x) => x !== 'none');
     const kf = $('cab-kids').value;
     const af = $('cab-award').value;   // фільтр «Нагороди» — теж серед закритих (нагороди вручають і по архівних справах)   // фільтр «Анкета «Діти»» — шукаємо і серед закритих (розсилки йдуть і їм)
-    const dgf = !!($('cab-dobl').value || $('cab-dplace').value);   // місце загибелі — шукаємо і серед закритих
+    const mb = $('cab-mbox').value;   // меморіальна скринька — теж серед закритих
+    const dgf = !!($('cab-dobl').value || $('cab-dplace').value || mb);   // місце загибелі — шукаємо і серед закритих
     const showClosed = !!preset || quick === 'closed' || !!q || markColors || !!kf || !!af || dgf || statuses.some((s) => s.name === stSel && s.closed);
     if (showClosed && !withClosed && closedTotal) {
       // «Завершені» або завершений статус — потрібні всі; пошук і мітки — лише знайдені / позначені (сервер шукає сам)
@@ -112,6 +113,7 @@
       if (af && !awardMatch(c, af)) return false;
       if (ce === 'none' ? c.cell_id : ce && String(c.cell_id) !== ce) return false;
       { const r = c.person && c.person.region_id; if (rg === 'none' ? r : rg && String(r) !== rg) return false; }
+      if (mb) { const v = (c.vals.memorial_box || '').trim(); if (mb === 'none' ? v : v !== mb) return false; }
       if (dob || dpl) { const g = dgeo.get(c.id); if (dob === 'none' ? g && g.o : dob && (!g || g.o !== dob)) return false; if (dpl && (!g || g.p !== dpl)) return false; }
       { const u = c.person && c.person.mp_unit_id; if (un === 'none' ? u : un && String(u) !== un) return false; }
       if (quick === 'mine' && c.executor_id !== me) return false;
@@ -173,7 +175,7 @@
     syncMarkFilter();
     const list = sorted(filtered());
     lastList = list;
-    const sig = [module, quick, ...['cab-search', 'cab-status', 'cab-exec', 'cab-resp', 'cab-mark', 'cab-cell', 'cab-region', 'cab-unit', 'cab-dobl', 'cab-dplace', 'cab-kids', 'cab-award', 'cab-from', 'cab-to', 'cab-sort'].map((id) => $(id).value), $('cab-pin').checked, preset ? preset.label : ''].join('|');
+    const sig = [module, quick, ...['cab-search', 'cab-status', 'cab-exec', 'cab-resp', 'cab-mark', 'cab-cell', 'cab-region', 'cab-unit', 'cab-dobl', 'cab-dplace', 'cab-mbox', 'cab-kids', 'cab-award', 'cab-from', 'cab-to', 'cab-sort'].map((id) => $(id).value), $('cab-pin').checked, preset ? preset.label : ''].join('|');
     if (sig !== lastSig) { page = 1; lastSig = sig; }
     const pages = Math.max(1, Math.ceil(list.length / PAGE)); if (page > pages) page = pages;
     // лічильники швидких фільтрів — з урахуванням усіх інших фільтрів (виконавець, статус, осередок, пошук…)

@@ -89,6 +89,13 @@
     { const { units } = Persons.ctx();
       fill('cab-unit', [['none', '— без бригади —'], ...[...units].map(([id, n]) => [String(id), n])], 'Усі бригади'); }
     fillDeath();
+    { // «Меморіальна скринька» (200): варіанти — з налаштувань поля
+      const d = defs.find((x) => x.key === 'memorial_box'), sel = $('cab-mbox'), v = sel.value;
+      sel.hidden = !d;
+      sel.innerHTML = '<option value="">Меморіальна скринька: усі</option><option value="none">— скриньку не відмічено —</option>';
+      (d ? d.options || [] : []).forEach((o) => sel.add(new Option(o, o)));
+      sel.value = d && [...sel.options].some((x) => x.value === v) ? v : '';
+    }
     { const sel = $('cab-award'), v = sel.value;
       sel.querySelectorAll('option[data-t]').forEach((o) => o.remove());
       awardTypes.forEach((t) => { const o = new Option('· ' + t.name, 't:' + t.id); o.dataset.t = '1'; sel.add(o); });

@@ -115,7 +115,7 @@ window.Cabinet = (() => {
       }
       render();
     });
-    ["cab-search", "cab-status", "cab-exec", "cab-resp", "cab-mark", "cab-cell", "cab-region", "cab-unit", "cab-dobl", "cab-dplace", "cab-kids", "cab-award", "cab-from", "cab-to"].forEach((id) => $(id).addEventListener("input", render));
+    ["cab-search", "cab-status", "cab-exec", "cab-resp", "cab-mark", "cab-cell", "cab-region", "cab-unit", "cab-dobl", "cab-dplace", "cab-mbox", "cab-kids", "cab-award", "cab-from", "cab-to"].forEach((id) => $(id).addEventListener("input", render));
     $("cab-dobl").addEventListener("change", () => {
       $("cab-dplace").value = "";
       fillDeath();
@@ -544,6 +544,13 @@ window.Cabinet = (() => {
     }
     fillDeath();
     {
+      const d = defs.find((x) => x.key === "memorial_box"), sel = $("cab-mbox"), v = sel.value;
+      sel.hidden = !d;
+      sel.innerHTML = '<option value="">Меморіальна скринька: усі</option><option value="none">— скриньку не відмічено —</option>';
+      (d ? d.options || [] : []).forEach((o) => sel.add(new Option(o, o)));
+      sel.value = d && [...sel.options].some((x) => x.value === v) ? v : "";
+    }
+    {
       const sel = $("cab-award"), v = sel.value;
       sel.querySelectorAll("option[data-t]").forEach((o) => o.remove());
       awardTypes.forEach((t) => {
@@ -777,7 +784,7 @@ window.Cabinet = (() => {
     const reset = () => {
       quick = "";
       preset = null;
-      ["cab-search", "cab-status", "cab-exec", "cab-resp", "cab-mark", "cab-cell", "cab-region", "cab-unit", "cab-dobl", "cab-dplace", "cab-kids", "cab-award", "cab-from", "cab-to"].forEach((id) => {
+      ["cab-search", "cab-status", "cab-exec", "cab-resp", "cab-mark", "cab-cell", "cab-region", "cab-unit", "cab-dobl", "cab-dplace", "cab-mbox", "cab-kids", "cab-award", "cab-from", "cab-to"].forEach((id) => {
         $(id).value = "";
       });
     };
@@ -854,7 +861,7 @@ window.Cabinet = (() => {
     syncMarkFilter();
     $("cab-reset").addEventListener("click", () => clearFilters());
   }
-  const FILTER_IDS = ["cab-search", "cab-status", "cab-exec", "cab-resp", "cab-mark", "cab-cell", "cab-region", "cab-unit", "cab-dobl", "cab-dplace", "cab-kids", "cab-award", "cab-from", "cab-to"];
+  const FILTER_IDS = ["cab-search", "cab-status", "cab-exec", "cab-resp", "cab-mark", "cab-cell", "cab-region", "cab-unit", "cab-dobl", "cab-dplace", "cab-mbox", "cab-kids", "cab-award", "cab-from", "cab-to"];
   function clearFilters(silent) {
     if (!silent && $("cab-date-clear")) $("cab-date-clear").hidden = true;
     FILTER_IDS.forEach((id) => {
@@ -1004,7 +1011,8 @@ window.Cabinet = (() => {
     const markColors = [...mkf].some((x) => x !== "none");
     const kf = $("cab-kids").value;
     const af = $("cab-award").value;
-    const dgf = !!($("cab-dobl").value || $("cab-dplace").value);
+    const mb = $("cab-mbox").value;
+    const dgf = !!($("cab-dobl").value || $("cab-dplace").value || mb);
     const showClosed = !!preset || quick === "closed" || !!q || markColors || !!kf || !!af || dgf || statuses.some((s) => s.name === stSel && s.closed);
     if (showClosed && !withClosed && closedTotal) {
       if (quick === "closed" || kf || af || dgf || statuses.some((s) => s.name === stSel && s.closed)) {
@@ -1040,6 +1048,10 @@ window.Cabinet = (() => {
       {
         const r = c.person && c.person.region_id;
         if (rg === "none" ? r : rg && String(r) !== rg) return false;
+      }
+      if (mb) {
+        const v = (c.vals.memorial_box || "").trim();
+        if (mb === "none" ? v : v !== mb) return false;
       }
       if (dob || dpl) {
         const g = dgeo.get(c.id);
@@ -1113,7 +1125,7 @@ window.Cabinet = (() => {
     syncMarkFilter();
     const list = sorted(filtered());
     lastList = list;
-    const sig = [module, quick, ...["cab-search", "cab-status", "cab-exec", "cab-resp", "cab-mark", "cab-cell", "cab-region", "cab-unit", "cab-dobl", "cab-dplace", "cab-kids", "cab-award", "cab-from", "cab-to", "cab-sort"].map((id) => $(id).value), $("cab-pin").checked, preset ? preset.label : ""].join("|");
+    const sig = [module, quick, ...["cab-search", "cab-status", "cab-exec", "cab-resp", "cab-mark", "cab-cell", "cab-region", "cab-unit", "cab-dobl", "cab-dplace", "cab-mbox", "cab-kids", "cab-award", "cab-from", "cab-to", "cab-sort"].map((id) => $(id).value), $("cab-pin").checked, preset ? preset.label : ""].join("|");
     if (sig !== lastSig) {
       page = 1;
       lastSig = sig;
@@ -3708,7 +3720,7 @@ ${ex.name}
     preset = { ids: new Set(ids), label };
     withClosed = true;
     closedFor = mod;
-    ["cab-search", "cab-status", "cab-exec", "cab-resp", "cab-mark", "cab-cell", "cab-region", "cab-unit", "cab-dobl", "cab-dplace", "cab-kids", "cab-award", "cab-from", "cab-to"].forEach((id) => {
+    ["cab-search", "cab-status", "cab-exec", "cab-resp", "cab-mark", "cab-cell", "cab-region", "cab-unit", "cab-dobl", "cab-dplace", "cab-mbox", "cab-kids", "cab-award", "cab-from", "cab-to"].forEach((id) => {
       $(id).value = "";
     });
     if (!$("cab-case").hidden) {

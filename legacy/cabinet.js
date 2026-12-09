@@ -3109,9 +3109,20 @@ ${ex.name}
     Persons.toast("Збережено");
     loadHistory();
   }
+  let histSeq = 0;
   async function loadHistory() {
     const c = current;
+    if (!c) return;
+    {
+      const u = $("case-history");
+      if (u.dataset.case !== c.id) {
+        u.innerHTML = '<li class="muted">Завантаження…</li>';
+        u.dataset.case = c.id;
+      }
+    }
+    const my = ++histSeq;
     const { data } = await db.from("case_history").select("*").eq("case_id", c.id).order("changed_at", { ascending: false }).limit(100);
+    if (my !== histSeq || current !== c) return;
     const label = new Map(defs.map((d) => [d.key, d.label]));
     label.set("status", "Статус");
     label.set("executor", "Виконавець");

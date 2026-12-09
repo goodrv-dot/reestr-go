@@ -2009,9 +2009,13 @@ window.Cabinet = (() => {
     loadHistory();
   }
 
+  let histSeq = 0;
   async function loadHistory() {
-    const c = current;
+    const c = current; if (!c) return;
+    { const u = $('case-history'); if (u.dataset.case !== c.id) { u.innerHTML = '<li class="muted">Завантаження…</li>'; u.dataset.case = c.id; } }
+    const my = ++histSeq;   // швидко відкрили іншу справу — стару відповідь не показуємо (була історія чужої справи)
     const { data } = await db.from('case_history').select('*').eq('case_id', c.id).order('changed_at', { ascending: false }).limit(100);
+    if (my !== histSeq || current !== c) return;
     const label = new Map(defs.map((d) => [d.key, d.label]));
     label.set('status', 'Статус'); label.set('executor', 'Виконавець'); label.set('cell', 'Осередок');
     label.set('helpers', 'Допомагають'); label.set('responsible_staff', 'Відповідальний (по осередку)'); label.set('contact_person', 'Контактна особа'); label.set('award', '🎖 Нагорода');

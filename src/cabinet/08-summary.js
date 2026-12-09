@@ -24,7 +24,7 @@
     if (!c.executor_id) crit.push(['Виконавець', top]);
     if (!c.cell_id) crit.push(['Осередок', top]);
     if (!k && !isOrphan(c)) crit.push(['Контактна особа (рідних не додано)', goFamily]);
-    else if (!k.person.phone) crit.push(['Телефон контактної особи', goFamily]);
+    else if (k && !k.person.phone) crit.push(['Телефон контактної особи', goFamily]);   // «рідних немає» (k = null) — телефону не вимагаємо
     secs.filter(([key]) => key !== 'family').forEach(([key]) => sectionFields(key).forEach((f) => {
       if (f.state === 'is-overdue') crit.push([`${f.label} — прострочено`, goField(key, f)]);
       else if (!isFilled(f)) (CRIT.has(f.id) ? crit : soft).push([f.label, goField(key, f)]);

@@ -1573,8 +1573,11 @@ window.Cabinet = (() => {
     $("case-history-box").open = window.matchMedia("(min-width: 961px)").matches;
     const legacy = [c.vals.executor_legacy && `${ui().exec} — ${c.vals.executor_legacy}`, c.vals.responsible && `відповідальний — ${c.vals.responsible}`].filter(Boolean);
     $("case-legacy").textContent = legacy.length ? `Як було в журналі: ${legacy.join("; ")}` : "";
-    renderHead();
-    renderStages();
+    $("case-notes").innerHTML = "";
+    $("case-history").innerHTML = '<li class="muted">Завантаження…</li>';
+    $("case-history").dataset.case = c.id;
+    safe("renderHead", renderHead);
+    safe("renderStages", renderStages);
     loadHistory();
   }
   function renderHead() {
@@ -1977,11 +1980,20 @@ window.Cabinet = (() => {
         box.appendChild(det);
       }
     });
-    renderMissing(secs);
-    renderSummary(secs);
     const nb = $("case-notes");
     nb.innerHTML = "";
     nb.appendChild(fieldEl({ id: "p-comment", label: "Примітки (з журналу й картки)", kind: "text", value: c.person.comment, onSave: (val, el) => savePerson("comment", val, null, el) }));
+    safe("renderMissing", () => renderMissing(secs));
+    safe("renderSummary", () => renderSummary(secs));
+  }
+  function safe(what, fn) {
+    try {
+      return fn();
+    } catch (e) {
+      console.error(what, e);
+      if (window.ClientErr) ClientErr.report(e, { where: "cabinet." + what, case: current && current.journal_id });
+      Persons.toast("⚠ Частину справи не вдалося показати — оновіть сторінку. Помилку записано для адміністратора.");
+    }
   }
   const emptyOpen = /* @__PURE__ */ new Set();
   const drvManual = /* @__PURE__ */ new Map();
@@ -2100,7 +2112,7 @@ window.Cabinet = (() => {
     if (!c.executor_id) crit.push(["Виконавець", top]);
     if (!c.cell_id) crit.push(["Осередок", top]);
     if (!k && !isOrphan(c)) crit.push(["Контактна особа (рідних не додано)", goFamily]);
-    else if (!k.person.phone) crit.push(["Телефон контактної особи", goFamily]);
+    else if (k && !k.person.phone) crit.push(["Телефон контактної особи", goFamily]);
     secs.filter(([key]) => key !== "family").forEach(([key]) => sectionFields(key).forEach((f) => {
       if (f.state === "is-overdue") crit.push([`${f.label} — прострочено`, goField(key, f)]);
       else if (!isFilled(f)) (CRIT.has(f.id) ? crit : soft).push([f.label, goField(key, f)]);

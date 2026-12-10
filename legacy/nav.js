@@ -53,10 +53,32 @@ document.addEventListener("click", (e) => {
   if (rb) rb.addEventListener("click", async () => {
     rb.disabled = true;
     rb.textContent = "⟳ Оновлюємо…";
+    const urls = /* @__PURE__ */ new Set([location.pathname]);
+    document.querySelectorAll('script[src], link[rel="stylesheet"][href]').forEach((el) => {
+      try {
+        const u2 = new URL(el.src || el.href, location.href);
+        if (u2.origin === location.origin) urls.add(u2.pathname + u2.search);
+      } catch (e) {
+      }
+    });
+    const limit = new Promise((r) => setTimeout(r, 8e3));
     try {
-      await fetch(location.pathname, { cache: "reload" });
+      await Promise.race([Promise.all([
+        ...[...urls].map((u2) => fetch(u2, { cache: "reload", credentials: "same-origin" }).catch(() => null)),
+        (window.caches ? caches.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k)))) : Promise.resolve()).catch(() => null)
+      ]), limit]);
     } catch (e) {
     }
-    location.reload();
+    const u = new URL(location.href);
+    u.searchParams.set("_r", Date.now().toString(36));
+    location.replace(u.toString());
   });
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.has("_r")) {
+      u.searchParams.delete("_r");
+      history.replaceState(history.state, "", u.toString());
+    }
+  } catch (e) {
+  }
 }

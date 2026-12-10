@@ -48,12 +48,28 @@ document.addEventListener('click', (e) => {
   h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true });
 });
 
-// «⟳ Оновити» під назвою — як F5: спершу просимо свіжу сторінку (повз кеш браузера), потім перезавантажуємо
+// «⟳ Оновити» під назвою — як Ctrl+Shift+R (повне оновлення): усі файли програми (скрипти, стилі, сторінку)
+// заново беремо з сервера повз кеш браузера, чистимо кеш-сховища, потім перезавантажуємо.
+// Допомагає, коли при поганому інтернеті щось «перемішалось» або завантажилось наполовину.
 {
   const rb = document.getElementById('app-reload');
   if (rb) rb.addEventListener('click', async () => {
     rb.disabled = true; rb.textContent = '⟳ Оновлюємо…';
-    try { await fetch(location.pathname, { cache: 'reload' }); } catch { /* без мережі — просто перезавантажимо */ }
-    location.reload();
+    const urls = new Set([location.pathname]);
+    document.querySelectorAll('script[src], link[rel="stylesheet"][href]').forEach((el) => {
+      try { const u = new URL(el.src || el.href, location.href); if (u.origin === location.origin) urls.add(u.pathname + u.search); } catch { /* пропускаємо */ }
+    });
+    const limit = new Promise((r) => setTimeout(r, 8000));   // повільний інтернет — не чекаємо довше 8 с
+    try {
+      await Promise.race([Promise.all([
+        ...[...urls].map((u) => fetch(u, { cache: 'reload', credentials: 'same-origin' }).catch(() => null)),
+        (window.caches ? caches.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k)))) : Promise.resolve()).catch(() => null)
+      ]), limit]);
+    } catch { /* без мережі — просто перезавантажимо */ }
+    // нова адреса сторінки (з міткою часу) — браузер точно не візьме сторінку з кешу; мітку потім приберемо з адреси
+    const u = new URL(location.href); u.searchParams.set('_r', Date.now().toString(36));
+    location.replace(u.toString());
   });
+  // прибираємо службову мітку оновлення з адреси
+  try { const u = new URL(location.href); if (u.searchParams.has('_r')) { u.searchParams.delete('_r'); history.replaceState(history.state, '', u.toString()); } } catch { /* ок */ }
 }

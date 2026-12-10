@@ -53,6 +53,7 @@
     badge();
   }
   async function load(opts = {}) {
+    if (!db) return;   // вкладку натиснули раніше, ніж кабінет ініціалізувався (вхід ще не завершено) — init сам завантажить
     if (!opts.full && syncAt && loadedKey === module + '|' + (withClosed ? 1 : 0) && Date.now() - lastFull < 30 * 60 * 1000) return refresh();
     const my = ++loadSeq; fullSeq++;
     const A = acc();

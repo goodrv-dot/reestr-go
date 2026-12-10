@@ -126,7 +126,7 @@
   }
 
   function renderHead() {
-    const c = current, p = c.person;
+    const c = current; if (!c) return; const p = c.person;
     $('case-title').textContent = fio(p) + (p.callsign ? ` «${p.callsign}»` : '');
     const sub = $('case-sub');
     sub.textContent = `${c.journal_id} · ${ui().word}`;

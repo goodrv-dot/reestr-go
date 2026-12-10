@@ -101,5 +101,7 @@ window.Cabinet = (() => {
     $('cab-case').addEventListener('focusout', () => {
       if (stagesPending) setTimeout(() => { if (stagesPending && !editingInCase()) renderStages(); }, 0);
     });
+    // вкладку «Кабінет» відкрили, поки ще йшов вхід — тепер завантажуємо
+    if (!$('cabinet-view').hidden) load();
   }
 

@@ -167,6 +167,7 @@
       const { data: bk } = await db.from('persons').select('burial_katottg').eq('id', p.id).maybeSingle();
       p.burial_katottg = bk ? bk.burial_katottg : null;
     }
+    if (current !== c) return;   // поки зберігалось, справу закрили / відкрили іншу — збережено, перемальовувати нічого
     renderHead(); if (key !== 'comment') refreshStages(); loadHistory();
   }
 

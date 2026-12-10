@@ -169,6 +169,7 @@ window.Cabinet = (() => {
         if (stagesPending && !editingInCase()) renderStages();
       }, 0);
     });
+    if (!$("cabinet-view").hidden) load();
   }
   let loadSeq = 0;
   let withClosed = false, closedTotal = 0, closedFor = "";
@@ -227,6 +228,7 @@ window.Cabinet = (() => {
     badge();
   }
   async function load(opts = {}) {
+    if (!db) return;
     if (!opts.full && syncAt && loadedKey === module + "|" + (withClosed ? 1 : 0) && Date.now() - lastFull < 30 * 60 * 1e3) return refresh();
     const my = ++loadSeq;
     fullSeq++;
@@ -1581,7 +1583,9 @@ window.Cabinet = (() => {
     loadHistory();
   }
   function renderHead() {
-    const c = current, p = c.person;
+    const c = current;
+    if (!c) return;
+    const p = c.person;
     $("case-title").textContent = fio(p) + (p.callsign ? ` «${p.callsign}»` : "");
     const sub = $("case-sub");
     sub.textContent = `${c.journal_id} · ${ui().word}`;
@@ -2621,6 +2625,7 @@ ${ex.name}
       const { data: bk } = await db.from("persons").select("burial_katottg").eq("id", p.id).maybeSingle();
       p.burial_katottg = bk ? bk.burial_katottg : null;
     }
+    if (current !== c) return;
     renderHead();
     if (key !== "comment") refreshStages();
     loadHistory();

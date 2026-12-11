@@ -1,7 +1,7 @@
 // ============================================================
 // Новорічний настрій (до 15.01.2027 включно; 16.01 вимикається сам — файл можна прибрати)
-// Сніжок (на сторінці й густіший — у темній шапці сайту), шапка на «Реєстр», сніговий край і Дід Мороз у вільному місці шапки.
-// Кнопка «❄» біля «⟳ Оновити» вмикає / вимикає сніг і Діда Мороза (запам’ятовується на цьому пристрої).
+// Сніжок (на сторінці й густіший — у темній шапці сайту), шапка на «Реєстр», сніговий край, Дід Мороз і Снігурочка у вільному місці шапки.
+// Кнопка «❄» біля «⟳ Оновити» вмикає / вимикає сніг, Діда Мороза й Снігурочку (запам’ятовується на цьому пристрої).
 // ============================================================
 (function () {
   var END = new Date('2027-01-16T00:00:00+02:00');
@@ -21,11 +21,17 @@
     '.fx-snowbtn:hover,.fx-snowbtn:focus-visible{opacity:1;text-decoration:underline}',
     '.fx-reload-row{display:flex;gap:.6rem;align-items:center}',
     '.fx-topsnow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}',
-    '.fx-grandpa{position:absolute;top:6px;width:52px;height:60px;z-index:3;cursor:pointer;background:none;border:0;padding:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));transition:transform .2s;transform-origin:50% 100%;animation:fx-sway 4s ease-in-out infinite}',
+    '.fx-grandpa{position:absolute;top:6px;width:104px;height:60px;z-index:3;cursor:pointer;background:none;border:0;padding:0;display:flex;align-items:flex-end;gap:2px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));transition:transform .2s}',
+    '.fx-grandpa[hidden]{display:none}',
+    '.fx-gp{width:52px;height:60px;transform-origin:50% 100%;animation:fx-sway 4s ease-in-out infinite}',
+    '.fx-sn{width:46px;height:56px;transform-origin:50% 100%;animation:fx-sway 3.4s ease-in-out infinite reverse}',
+    '.fx-tw{animation:fx-twinkle 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}',
+    '.fx-tw.b{animation-delay:.55s}.fx-tw.c{animation-delay:1.1s}',
+    '@keyframes fx-twinkle{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.15)}}',
     '.fx-grandpa:hover{transform:translateY(-2px) scale(1.06)}',
     '.fx-grandpa:focus-visible{outline:2px solid #ffd54a;outline-offset:2px;border-radius:6px}',
     '@keyframes fx-sway{0%,100%{rotate:-3deg}50%{rotate:3deg}}',
-    '@media (prefers-reduced-motion:reduce){.fx-grandpa{animation:none}}',
+    '@media (prefers-reduced-motion:reduce){.fx-gp,.fx-sn,.fx-tw{animation:none}}',
     '.fx-bubble{position:fixed;z-index:60;background:#fff;color:#1d2a35;border:1px solid #d7e0e7;border-radius:12px;padding:.45rem .7rem;font-size:.85rem;box-shadow:0 4px 14px rgba(0,0,0,.18);max-width:240px}',
     '.fx-bubble::before{content:"";position:absolute;left:var(--fx-arrow,50%);top:-7px;margin-left:-7px;border:7px solid transparent;border-bottom-color:#fff;border-top:0}',
     '@media print{.fx-snowcanvas,.fx-topsnow,.fx-grandpa,.fx-bubble,.fx-hat{display:none!important}.topbar::after{display:none}}'
@@ -63,7 +69,33 @@
     '<path d="M21 14 C22 5 33 1 40 6 C43 8 43.5 12 41.5 14 Z" fill="#d62f2f"/>' +
     '<rect x="20" y="11.8" width="21" height="5" rx="2.5" fill="#fff"/></svg>';
 
-  var WISHES = ['З Новим роком! 🎄 Тепла, миру й сил вашим родинам.', 'Дякуємо за вашу роботу — вона важлива для кожної родини. ❄', 'Хай у новому році буде більше добрих новин! ✨'];
+  // Снігурочка (власний малюнок): блакитна шубка з білим хутром, коса, кокошник зі сніжинкою, рум’янець, мерехтливі зірочки
+  var SNOW_MAIDEN = '<svg viewBox="0 0 56 68" width="100%" height="100%" aria-hidden="true">' +
+    '<ellipse cx="26" cy="66" rx="16" ry="2" fill="rgba(0,0,0,.16)"/>' +
+    '<path d="M15 30 Q26 26 37 30 L43 63 Q26 67 9 63 Z" fill="#5fa8dc"/>' +
+    '<path d="M25 30 L27 30 L27 63 L25 63 Z" fill="#fff"/>' +
+    '<path d="M9 61 Q26 66 43 61 L43.6 65 Q26 69.5 8.4 65 Z" fill="#fff"/>' +
+    '<circle cx="21" cy="40" r="1.3" fill="#d7ecfa"/><circle cx="31" cy="46" r="1.3" fill="#d7ecfa"/><circle cx="20" cy="53" r="1.3" fill="#d7ecfa"/><circle cx="33" cy="56" r="1.3" fill="#d7ecfa"/>' +
+    '<path d="M16 31 Q11 37 12 45" stroke="#5fa8dc" stroke-width="6" stroke-linecap="round" fill="none"/>' +
+    '<circle cx="12.3" cy="46" r="3" fill="#fff"/>' +
+    '<path d="M36 31 Q42 27 44 20" stroke="#5fa8dc" stroke-width="6" stroke-linecap="round" fill="none"/>' +
+    '<circle cx="44.5" cy="18.5" r="3" fill="#f6d2b8"/>' +
+    '<path d="M18 29.5 Q26 34 34 29.5 Q32 27 26 27.5 Q20 27 18 29.5 Z" fill="#fff"/>' +
+    '<path d="M17.5 17 Q14 30 15 44 Q16 50 19 52 Q20 46 19.5 38 Q19 28 21 19 Z" fill="#e9b949"/>' +
+    '<path d="M16.4 33 l3 1.4 M16 38 l3.2 1.2 M16.3 43 l3 1" stroke="#c99a2e" stroke-width="1.1"/>' +
+    '<circle cx="19" cy="52.5" r="1.8" fill="#5fa8dc"/>' +
+    '<circle cx="26" cy="18.5" r="8" fill="#f6d2b8"/>' +
+    '<path d="M18 17 Q19 10 26 10 Q33 10 34 17 Q30 13.5 26 13.6 Q21 13.5 18 17 Z" fill="#e9b949"/>' +
+    '<path d="M22.4 18.6 q1.3 1.2 2.6 0 M27 18.6 q1.3 1.2 2.6 0" stroke="#3a2a22" stroke-width="1.1" fill="none" stroke-linecap="round"/>' +
+    '<path d="M24 22.3 Q26 23.9 28 22.3" stroke="#c4544e" stroke-width="1.2" fill="none" stroke-linecap="round"/>' +
+    '<circle cx="21.2" cy="21" r="1.7" fill="#f4a6a6" opacity=".75"/><circle cx="30.8" cy="21" r="1.7" fill="#f4a6a6" opacity=".75"/>' +
+    '<path d="M17 12 Q26 0 35 12 Q31 9.6 26 9.6 Q21 9.6 17 12 Z" fill="#5fa8dc" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/>' +
+    '<g stroke="#fff" stroke-width="1" stroke-linecap="round"><path d="M26 3.6 v5 M23.8 6.1 h4.4 M24.4 4.5 l3.2 3.2 M27.6 4.5 l-3.2 3.2"/></g>' +
+    '<path class="fx-tw" d="M47 8 l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1z" fill="#fff8c4"/>' +
+    '<path class="fx-tw b" d="M6 22 l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z" fill="#fff"/>' +
+    '<path class="fx-tw c" d="M50 30 l.7 1.5 1.5.7-1.5.7-.7 1.5-.7-1.5-1.5-.7 1.5-.7z" fill="#d7ecfa"/></svg>';
+
+  var WISHES = ['Дід Мороз: З Новим роком! 🎄 Тепла, миру й сил вашим родинам.', 'Снігурочка: Дівчата, ви — справжні сонечка цього реєстру! ☀️❄', 'Дід Мороз: Дякуємо за вашу роботу — вона важлива для кожної родини.', 'Снігурочка: Хай у новому році буде більше добрих новин і усмішок! ✨', 'Дід Мороз і Снігурочка: Миру, Перемоги й затишку вдома! 🇺🇦'];
 
   function addStyle() { var s = document.createElement('style'); s.id = 'fx-style'; s.textContent = css; document.head.appendChild(s); }
 
@@ -118,7 +150,7 @@
     if (off()) { g.hidden = true; return; }
     var L = tb.querySelector('.topbar-left'), R = tb.querySelector('.topbar-user');
     if (!L || !R) { g.hidden = true; return; }
-    var tr = tb.getBoundingClientRect(), W = 52, best = null;
+    var tr = tb.getBoundingClientRect(), W = 104, best = null;
     var brand = tb.querySelector('.brand-box'), tabs = tb.querySelector('.tabs');
     var right = R.getBoundingClientRect().left - tr.left;
     // кандидати: праворуч від вкладок (якщо вони в одному рядку з «Реєстр») і праворуч від «Реєстр»
@@ -160,7 +192,7 @@
     if (box && !box.querySelector('.fx-hat')) box.insertAdjacentHTML('afterbegin', HAT);
     if (tb && !tb.querySelector('.fx-grandpa')) {
       var g = document.createElement('button'); g.type = 'button'; g.className = 'fx-grandpa'; g.hidden = true;
-      g.title = 'З Новим роком! (сховати — «❄ Без снігу» під «Реєстр»)'; g.setAttribute('aria-label', 'Новорічне привітання від Діда Мороза'); g.innerHTML = GRANDPA;
+      g.title = 'З Новим роком! (сховати — «❄ Без снігу» під «Реєстр»)'; g.setAttribute('aria-label', 'Новорічне привітання від Діда Мороза й Снігурочки'); g.innerHTML = '<span class="fx-gp">' + GRANDPA + '</span><span class="fx-sn">' + SNOW_MAIDEN + '</span>';
       tb.appendChild(g);
       var bub = null, k = 0;
       g.addEventListener('click', function () {
@@ -182,7 +214,7 @@
       var row = document.createElement('div'); row.className = 'fx-reload-row';
       rb.parentNode.insertBefore(row, rb); row.appendChild(rb);
       var b = document.createElement('button'); b.type = 'button'; b.id = 'fx-snowbtn'; b.className = 'fx-snowbtn';
-      var upd = function () { b.textContent = off() ? '❄ Сніг' : '❄ Без снігу'; b.title = off() ? 'Увімкнути новорічний сніг і Діда Мороза' : 'Вимкнути сніг і Діда Мороза (на цьому пристрої)'; place(); };
+      var upd = function () { b.textContent = off() ? '❄ Сніг' : '❄ Без снігу'; b.title = off() ? 'Увімкнути новорічний сніг, Діда Мороза й Снігурочку' : 'Вимкнути сніг, Діда Мороза й Снігурочку (на цьому пристрої)'; place(); };
       upd(); row.appendChild(b);
       b.addEventListener('click', function () { setOff(!off()); if (off()) stopSnow(); else startAll(); upd(); });
     }

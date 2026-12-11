@@ -96,7 +96,7 @@
     if (!document.hidden && !running && cv && !cv.hidden && !reduce && !off()) { running = true; raf = requestAnimationFrame(step); }
   });
 
-  // Дід Мороз — у найширшому вільному проміжку верхнього рядка шапки (між «Реєстр»/вкладками й значками праворуч);
+  // Дід Мороз — у вільному місці верхнього рядка шапки (між «Реєстр»/вкладками й значками праворуч);
   // місця немає (вузький екран) — ховаємо
   function place() {
     var tb = document.querySelector('.topbar'), g = tb && tb.querySelector('.fx-grandpa');
@@ -113,7 +113,7 @@
       var er = el.getBoundingClientRect();
       if (er.top - tr.top > 40) return;   // перенесено в нижній рядок — не наш випадок
       var from = er.right - tr.left, gap = right - from;
-      if (gap >= W + 40) best = from + (gap - W) / 2;
+      if (gap >= W + 40) best = from + 22;   // одразу праворуч від «Реєстр» / вкладок
     });
     if (best == null) { g.hidden = true; return; }
     g.style.left = Math.round(best) + 'px'; g.hidden = false;

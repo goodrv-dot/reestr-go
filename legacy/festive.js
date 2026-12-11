@@ -166,7 +166,7 @@
       var er = el.getBoundingClientRect();
       if (er.top - tr.top > 40) return;
       var from = er.right - tr.left, gap = right - from;
-      if (gap >= W + 40) best = from + (gap - W) / 2;
+      if (gap >= W + 40) best = from + 22;
     });
     if (best == null) {
       g.hidden = true;

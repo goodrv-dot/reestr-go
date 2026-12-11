@@ -1,7 +1,7 @@
 // ============================================================
 // Новорічний настрій (до 15.01.2027 включно; 16.01 вимикається сам — файл можна прибрати)
-// Сніжок (на сторінці й густіший — у темній шапці сайту), шапка на «Реєстр», сніговий край, Дід Мороз і Снігурочка у вільному місці шапки (натиск — велика картинка й привітання).
-// Кнопка «❄» біля «⟳ Оновити» вмикає / вимикає сніг, Діда Мороза й Снігурочку (запам’ятовується на цьому пристрої).
+// Сніжок (на сторінці й густіший — у темній шапці сайту), митра на «Реєстр», сніговий край, Святий Миколай у вільному місці шапки (натиск — велика картинка й привітання).
+// Кнопка «❄» біля «⟳ Оновити» вмикає / вимикає сніг і Святого Миколая (запам’ятовується на цьому пристрої).
 // ============================================================
 (function () {
   var END = new Date('2027-01-16T00:00:00+02:00');
@@ -14,16 +14,17 @@
   var css = [
     '.fx-snowcanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}',
     '.brand-box{position:relative}',
-    '.fx-hat{position:absolute;left:-14px;top:-17px;width:30px;height:26px;transform:rotate(-18deg);pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}',
+    '@media (max-width:640px){.fx-hat{left:-10px!important;top:-10px!important}}',
+    '.fx-hat{position:absolute;left:-15px;top:-12px;width:21px;height:26px;transform:rotate(-16deg);pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}',
     '.topbar::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:8px;pointer-events:none;z-index:2;',
     'background:radial-gradient(circle at 10px -2px,#fff 7px,transparent 7.5px) 0 0/26px 8px repeat-x,radial-gradient(circle at 4px -3px,#f4f8fb 6px,transparent 6.5px) 13px 0/26px 8px repeat-x;opacity:.95}',
     '.fx-snowbtn{font:inherit;font-size:.75rem;background:none;border:0;padding:.1rem 0;color:inherit;opacity:.75;cursor:pointer;white-space:nowrap}',
     '.fx-snowbtn:hover,.fx-snowbtn:focus-visible{opacity:1;text-decoration:underline}',
     '.fx-reload-row{display:flex;gap:.6rem;align-items:center}',
     '.fx-topsnow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}',
-    '.fx-grandpa{position:absolute;top:1px;width:56px;height:76px;z-index:3;cursor:pointer;background:none;border:0;padding:0;display:flex;align-items:flex-end;gap:2px;filter:drop-shadow(0 0 5px rgba(255,255,255,.45)) drop-shadow(0 2px 3px rgba(0,0,0,.35));transition:transform .2s}',
+    '.fx-grandpa{position:absolute;top:1px;width:44px;height:76px;z-index:3;cursor:pointer;background:none;border:0;padding:0;display:flex;align-items:flex-end;gap:2px;filter:drop-shadow(0 0 5px rgba(255,255,255,.45)) drop-shadow(0 2px 3px rgba(0,0,0,.35));transition:transform .2s}',
     '.fx-grandpa[hidden]{display:none}',
-    '.fx-duo{width:56px;height:76px;object-fit:contain;transform-origin:50% 100%;animation:fx-sway 5s ease-in-out infinite}',
+    '.fx-duo{width:44px;height:76px;object-fit:contain;transform-origin:50% 100%;animation:fx-sway 5s ease-in-out infinite}',
     '.fx-tw{animation:fx-twinkle 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}',
     '.fx-tw.b{animation-delay:.55s}.fx-tw.c{animation-delay:1.1s}',
     '@keyframes fx-twinkle{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.15)}}',
@@ -39,17 +40,13 @@
     '@media print{.fx-snowcanvas,.fx-topsnow,.fx-grandpa,.fx-bubble,.fx-hat{display:none!important}.topbar::after{display:none}}'
   ].join('');
 
-  // Шапка: червона з білим хутром і помпоном (власний малюнок)
-  var HAT = '<svg class="fx-hat" viewBox="0 0 60 52" aria-hidden="true">' +
-    '<path d="M6 40 C10 18 26 4 44 6 C52 7 56 14 55 22 C50 16 44 15 40 20 C36 26 36 34 38 40 Z" fill="#d62f2f"/>' +
-    '<path d="M44 6 C52 7 56 14 55 22 C52 18 48 16 44 17 Z" fill="#b51f24"/>' +
-    '<rect x="2" y="36" width="42" height="11" rx="5.5" fill="#fff"/>' +
-    '<circle cx="55" cy="25" r="5.5" fill="#fff"/></svg>';
+  // На «Реєстр» — митра Святого Миколая з вишивкою й тризубом (ілюстрація Дениса з Gemini)
+  var HAT = '<img class="fx-hat" src="img/festive-mitre.webp" alt="" width="21" height="26" decoding="async">';
 
-  // Дід Мороз і Снігурочка — ілюстрація, яку Денис згенерував у Gemini (img/festive-duo-*.webp, прозорий фон)
-  var DUO_SMALL = 'img/festive-duo-small.webp', DUO_BIG = 'img/festive-duo-big.webp';
+  // Святий Миколай — ілюстрація, яку Денис згенерував у Gemini (img/festive-mykolai-*.webp, прозорий фон)
+  var DUO_SMALL = 'img/festive-mykolai-small.webp', DUO_BIG = 'img/festive-mykolai-big.webp';
 
-  var WISHES = ['Дід Мороз: З Новим роком! 🎄 Тепла, миру й сил вашим родинам.', 'Снігурочка: Дівчата, ви — справжні сонечка цього реєстру! ☀️❄', 'Дід Мороз: Дякуємо за вашу роботу — вона важлива для кожної родини.', 'Снігурочка: Хай у новому році буде більше добрих новин і усмішок! ✨', 'Дід Мороз і Снігурочка: Миру, Перемоги й затишку вдома! 🇺🇦'];
+  var WISHES = ['Святий Миколай: З Новим роком і Різдвом! 🎄 Тепла, миру й сил вашим родинам.', 'Святий Миколай: Дякую за вашу роботу — вона важлива для кожної родини. ❤', 'Святий Миколай: Хай у новому році буде більше добрих новин і усмішок! ✨', 'Святий Миколай: Миру, Перемоги й затишку вдома! 🇺🇦'];
 
   function addStyle() { var s = document.createElement('style'); s.id = 'fx-style'; s.textContent = css; document.head.appendChild(s); }
 
@@ -96,7 +93,7 @@
     if (!document.hidden && !running && cv && !cv.hidden && !reduce && !off()) { running = true; raf = requestAnimationFrame(step); }
   });
 
-  // Дід Мороз — у вільному місці верхнього рядка шапки (між «Реєстр»/вкладками й значками праворуч);
+  // Святий Миколай — у вільному місці верхнього рядка шапки (між «Реєстр»/вкладками й значками праворуч);
   // місця немає (вузький екран) — ховаємо
   function place() {
     var tb = document.querySelector('.topbar'), g = tb && tb.querySelector('.fx-grandpa');
@@ -104,7 +101,7 @@
     if (off()) { g.hidden = true; return; }
     var L = tb.querySelector('.topbar-left'), R = tb.querySelector('.topbar-user');
     if (!L || !R) { g.hidden = true; return; }
-    var tr = tb.getBoundingClientRect(), W = 56, best = null;
+    var tr = tb.getBoundingClientRect(), W = 44, best = null;
     var brand = tb.querySelector('.brand-box'), tabs = tb.querySelector('.tabs');
     var right = R.getBoundingClientRect().left - tr.left;
     // кандидати: праворуч від вкладок (якщо вони в одному рядку з «Реєстр») і праворуч від «Реєстр»
@@ -138,7 +135,7 @@
     tcv._go();
   }
 
-  // ---------- шапка, кнопка, Дід Мороз ----------
+  // ---------- митра, кнопка, Святий Миколай ----------
   function decorate() {
     var tb = document.querySelector('.topbar');   // сніговий край — потрібне позиціювання, але «липку» шапку на телефоні не чіпаємо
     if (tb && getComputedStyle(tb).position === 'static') tb.style.position = 'relative';
@@ -146,13 +143,13 @@
     if (box && !box.querySelector('.fx-hat')) box.insertAdjacentHTML('afterbegin', HAT);
     if (tb && !tb.querySelector('.fx-grandpa')) {
       var g = document.createElement('button'); g.type = 'button'; g.className = 'fx-grandpa'; g.hidden = true;
-      g.title = 'З Новим роком! (сховати — «❄ Без снігу» під «Реєстр»)'; g.setAttribute('aria-label', 'Новорічне привітання від Діда Мороза й Снігурочки'); g.innerHTML = '<img class="fx-duo" src="' + DUO_SMALL + '" alt="" width="56" height="76" decoding="async">';
+      g.title = 'З Новим роком! (сховати — «❄ Без снігу» під «Реєстр»)'; g.setAttribute('aria-label', 'Новорічне привітання від Святого Миколая'); g.innerHTML = '<img class="fx-duo" src="' + DUO_SMALL + '" alt="" width="44" height="76" decoding="async">';
       tb.appendChild(g);
       var bub = null, k = 0;
       g.addEventListener('click', function () {
         if (bub) { bub.remove(); bub = null; return; }
         bub = document.createElement('div'); bub.className = 'fx-bubble'; bub.setAttribute('role', 'status');
-        var im = document.createElement('img'); im.src = DUO_BIG; im.alt = 'Дід Мороз і Снігурочка'; bub.appendChild(im);
+        var im = document.createElement('img'); im.src = DUO_BIG; im.alt = 'Святий Миколай'; bub.appendChild(im);
         bub.appendChild(document.createTextNode(WISHES[k++ % WISHES.length])); document.body.appendChild(bub);
         var r = g.getBoundingClientRect(), w = bub.offsetWidth;
         var left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
@@ -169,7 +166,7 @@
       var row = document.createElement('div'); row.className = 'fx-reload-row';
       rb.parentNode.insertBefore(row, rb); row.appendChild(rb);
       var b = document.createElement('button'); b.type = 'button'; b.id = 'fx-snowbtn'; b.className = 'fx-snowbtn';
-      var upd = function () { b.textContent = off() ? '❄ Сніг' : '❄ Без снігу'; b.title = off() ? 'Увімкнути новорічний сніг, Діда Мороза й Снігурочку' : 'Вимкнути сніг, Діда Мороза й Снігурочку (на цьому пристрої)'; place(); };
+      var upd = function () { b.textContent = off() ? '❄ Сніг' : '❄ Без снігу'; b.title = off() ? 'Увімкнути новорічний сніг і Святого Миколая' : 'Вимкнути сніг і Святого Миколая (на цьому пристрої)'; place(); };
       upd(); row.appendChild(b);
       b.addEventListener('click', function () { setOff(!off()); if (off()) stopSnow(); else startAll(); upd(); });
     }

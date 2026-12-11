@@ -20,16 +20,17 @@
   var css = [
     ".fx-snowcanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}",
     ".brand-box{position:relative}",
-    ".fx-hat{position:absolute;left:-14px;top:-17px;width:30px;height:26px;transform:rotate(-18deg);pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}",
+    "@media (max-width:640px){.fx-hat{left:-10px!important;top:-10px!important}}",
+    ".fx-hat{position:absolute;left:-15px;top:-12px;width:21px;height:26px;transform:rotate(-16deg);pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}",
     '.topbar::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:8px;pointer-events:none;z-index:2;',
     "background:radial-gradient(circle at 10px -2px,#fff 7px,transparent 7.5px) 0 0/26px 8px repeat-x,radial-gradient(circle at 4px -3px,#f4f8fb 6px,transparent 6.5px) 13px 0/26px 8px repeat-x;opacity:.95}",
     ".fx-snowbtn{font:inherit;font-size:.75rem;background:none;border:0;padding:.1rem 0;color:inherit;opacity:.75;cursor:pointer;white-space:nowrap}",
     ".fx-snowbtn:hover,.fx-snowbtn:focus-visible{opacity:1;text-decoration:underline}",
     ".fx-reload-row{display:flex;gap:.6rem;align-items:center}",
     ".fx-topsnow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}",
-    ".fx-grandpa{position:absolute;top:1px;width:56px;height:76px;z-index:3;cursor:pointer;background:none;border:0;padding:0;display:flex;align-items:flex-end;gap:2px;filter:drop-shadow(0 0 5px rgba(255,255,255,.45)) drop-shadow(0 2px 3px rgba(0,0,0,.35));transition:transform .2s}",
+    ".fx-grandpa{position:absolute;top:1px;width:44px;height:76px;z-index:3;cursor:pointer;background:none;border:0;padding:0;display:flex;align-items:flex-end;gap:2px;filter:drop-shadow(0 0 5px rgba(255,255,255,.45)) drop-shadow(0 2px 3px rgba(0,0,0,.35));transition:transform .2s}",
     ".fx-grandpa[hidden]{display:none}",
-    ".fx-duo{width:56px;height:76px;object-fit:contain;transform-origin:50% 100%;animation:fx-sway 5s ease-in-out infinite}",
+    ".fx-duo{width:44px;height:76px;object-fit:contain;transform-origin:50% 100%;animation:fx-sway 5s ease-in-out infinite}",
     ".fx-tw{animation:fx-twinkle 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}",
     ".fx-tw.b{animation-delay:.55s}.fx-tw.c{animation-delay:1.1s}",
     "@keyframes fx-twinkle{0%,100%{opacity:.15;transform:scale(.6)}50%{opacity:1;transform:scale(1.15)}}",
@@ -44,9 +45,9 @@
     '.fx-bubble::before{content:"";position:absolute;left:var(--fx-arrow,50%);top:-7px;margin-left:-7px;border:7px solid transparent;border-bottom-color:#fff;border-top:0}',
     "@media print{.fx-snowcanvas,.fx-topsnow,.fx-grandpa,.fx-bubble,.fx-hat{display:none!important}.topbar::after{display:none}}"
   ].join("");
-  var HAT = '<svg class="fx-hat" viewBox="0 0 60 52" aria-hidden="true"><path d="M6 40 C10 18 26 4 44 6 C52 7 56 14 55 22 C50 16 44 15 40 20 C36 26 36 34 38 40 Z" fill="#d62f2f"/><path d="M44 6 C52 7 56 14 55 22 C52 18 48 16 44 17 Z" fill="#b51f24"/><rect x="2" y="36" width="42" height="11" rx="5.5" fill="#fff"/><circle cx="55" cy="25" r="5.5" fill="#fff"/></svg>';
-  var DUO_SMALL = "img/festive-duo-small.webp", DUO_BIG = "img/festive-duo-big.webp";
-  var WISHES = ["Дід Мороз: З Новим роком! 🎄 Тепла, миру й сил вашим родинам.", "Снігурочка: Дівчата, ви — справжні сонечка цього реєстру! ☀️❄", "Дід Мороз: Дякуємо за вашу роботу — вона важлива для кожної родини.", "Снігурочка: Хай у новому році буде більше добрих новин і усмішок! ✨", "Дід Мороз і Снігурочка: Миру, Перемоги й затишку вдома! 🇺🇦"];
+  var HAT = '<img class="fx-hat" src="img/festive-mitre.webp" alt="" width="21" height="26" decoding="async">';
+  var DUO_SMALL = "img/festive-mykolai-small.webp", DUO_BIG = "img/festive-mykolai-big.webp";
+  var WISHES = ["Святий Миколай: З Новим роком і Різдвом! 🎄 Тепла, миру й сил вашим родинам.", "Святий Миколай: Дякую за вашу роботу — вона важлива для кожної родини. ❤", "Святий Миколай: Хай у новому році буде більше добрих новин і усмішок! ✨", "Святий Миколай: Миру, Перемоги й затишку вдома! 🇺🇦"];
   function addStyle() {
     var s = document.createElement("style");
     s.id = "fx-style";
@@ -158,7 +159,7 @@
       g.hidden = true;
       return;
     }
-    var tr = tb.getBoundingClientRect(), W = 56, best = null;
+    var tr = tb.getBoundingClientRect(), W = 44, best = null;
     var brand = tb.querySelector(".brand-box"), tabs = tb.querySelector(".tabs");
     var right = R.getBoundingClientRect().left - tr.left;
     [tabs, brand].forEach(function(el) {
@@ -258,8 +259,8 @@
       g.className = "fx-grandpa";
       g.hidden = true;
       g.title = "З Новим роком! (сховати — «❄ Без снігу» під «Реєстр»)";
-      g.setAttribute("aria-label", "Новорічне привітання від Діда Мороза й Снігурочки");
-      g.innerHTML = '<img class="fx-duo" src="' + DUO_SMALL + '" alt="" width="56" height="76" decoding="async">';
+      g.setAttribute("aria-label", "Новорічне привітання від Святого Миколая");
+      g.innerHTML = '<img class="fx-duo" src="' + DUO_SMALL + '" alt="" width="44" height="76" decoding="async">';
       tb.appendChild(g);
       var bub = null, k = 0;
       g.addEventListener("click", function() {
@@ -273,7 +274,7 @@
         bub.setAttribute("role", "status");
         var im = document.createElement("img");
         im.src = DUO_BIG;
-        im.alt = "Дід Мороз і Снігурочка";
+        im.alt = "Святий Миколай";
         bub.appendChild(im);
         bub.appendChild(document.createTextNode(WISHES[k++ % WISHES.length]));
         document.body.appendChild(bub);
@@ -309,7 +310,7 @@
       b.className = "fx-snowbtn";
       var upd = function() {
         b.textContent = off() ? "❄ Сніг" : "❄ Без снігу";
-        b.title = off() ? "Увімкнути новорічний сніг, Діда Мороза й Снігурочку" : "Вимкнути сніг, Діда Мороза й Снігурочку (на цьому пристрої)";
+        b.title = off() ? "Увімкнути новорічний сніг і Святого Миколая" : "Вимкнути сніг і Святого Миколая (на цьому пристрої)";
         place();
       };
       upd();

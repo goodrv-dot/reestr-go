@@ -18,7 +18,7 @@
     }
   }
   var css = [
-    ".fx-snowcanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}",
+    ".fx-snowcanvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}",
     ".brand-box{position:relative}",
     ".fx-hat{position:absolute;left:-14px;top:-17px;width:30px;height:26px;transform:rotate(-18deg);pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}",
     '.topbar::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:8px;pointer-events:none;z-index:2;',

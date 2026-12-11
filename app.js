@@ -59,6 +59,7 @@ function showApp(operator, userId) {
       Cabinet.init(db, userId, operator.role === 'admin');
       Feedback.init(db, userId, operator.role === 'admin');
       try { QuickLinks.init(db, userId, operator.role === 'admin'); } catch (e) { console.error(e); }
+      try { StaffCalendar.init(db, operator.role === 'admin'); } catch (e) { console.error(e); }
       try { Notes.init(db, userId, operator.role === 'admin'); } catch (e) { console.error(e); }
       try { BurialMap.init(db); } catch (e) { console.error(e); }
       // Довгі однорядкові поля (місце поховання): ростуть у висоту, Enter не робить новий рядок
@@ -215,6 +216,7 @@ async function logout(message) {
   stopIdleTimer();
   try { Presence.stop(); } catch { /* ок */ }
   try { QuickLinks.stop(); } catch { /* ок */ }
+  try { StaffCalendar.stop(); } catch { /* ок */ }
   await db.auth.signOut();
   showLogin(message);
 }

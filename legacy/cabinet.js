@@ -3471,24 +3471,30 @@ ${ex.name}
       console.error(error);
       return;
     }
-    notes = data || [];
+    let n = data || [];
     if (isAdmin) {
       const r = await db.rpc("robot_alert");
-      if (r.data) notes = [{ kind: "robot", label: r.data }, ...notes];
+      if (r.data) n = [{ kind: "robot", label: r.data }, ...n];
     }
     if (window.Feedback) {
       const fb = await Feedback.counts().catch(() => ({ fresh: 0 }));
-      if (fb.fresh) notes.push({ kind: "fb", label: `Нове в чаті / задачах: ${fb.fresh}` });
+      if (fb.fresh) n.push({ kind: "fb", label: `Нове в чаті / задачах: ${fb.fresh}` });
       Feedback.refreshDot(fb);
     }
+    if (window.StaffCalendar) {
+      await StaffCalendar.ready.catch(() => {
+      });
+      StaffCalendar.soon().forEach((x) => n.push({ kind: "cal", label: x.text }));
+    }
+    notes = n;
     appBadge(notes.length);
     const cnt = (k) => notes.filter((x) => x.kind === k).length;
     tabEl.textContent = "Кабінет";
-    const pill = (n, cls, title) => {
-      if (!n) return;
+    const pill = (n2, cls, title) => {
+      if (!n2) return;
       const b = document.createElement("span");
       b.className = "tab-badge " + cls;
-      b.textContent = n;
+      b.textContent = n2;
       b.title = title;
       tabEl.append(" ", b);
     };
@@ -3662,6 +3668,30 @@ ${ex.name}
       m.textContent = x.label + ". Дані в базі в порядку; не оновлюється лише Google-таблиця. Напишіть розробнику.";
       p.appendChild(m);
     });
+    const cal = notes.filter((x) => x.kind === "cal");
+    if (cal.length) {
+      const h = document.createElement("h3");
+      h.className = "n-cal";
+      h.textContent = "📅 Календар";
+      p.appendChild(h);
+      const ul = document.createElement("ul");
+      cal.forEach((x) => {
+        const li = document.createElement("li");
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "bell-item";
+        b.innerHTML = "<b></b>";
+        b.firstChild.textContent = x.label;
+        b.onclick = (e) => {
+          e.stopPropagation();
+          p.hidden = true;
+          StaffCalendar.open();
+        };
+        li.appendChild(b);
+        ul.appendChild(li);
+      });
+      p.appendChild(ul);
+    }
     const fbn = notes.filter((x) => x.kind === "fb");
     if (fbn.length) {
       const h = document.createElement("h3");

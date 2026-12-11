@@ -63,6 +63,11 @@ function showApp(operator, userId) {
         console.error(e);
       }
       try {
+        StaffCalendar.init(db, operator.role === "admin");
+      } catch (e) {
+        console.error(e);
+      }
+      try {
         Notes.init(db, userId, operator.role === "admin");
       } catch (e) {
         console.error(e);
@@ -231,6 +236,10 @@ async function logout(message) {
   }
   try {
     QuickLinks.stop();
+  } catch (e) {
+  }
+  try {
+    StaffCalendar.stop();
   } catch (e) {
   }
   await db.auth.signOut();

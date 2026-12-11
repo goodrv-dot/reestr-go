@@ -2256,17 +2256,23 @@ window.Cabinet = (() => {
     const tabEl = document.querySelector('.tab[data-tab="cabinet"]'); if (!tabEl || !db) return;
     const { data, error } = await db.rpc('my_notifications');
     if (error) { console.error(error); return; }
-    notes = data || [];
+    let n = data || [];   // збираємо окремо: два одночасні виклики не мають додавати пункти в один масив
     if (isAdmin) {                                   // адміністратору — ще й збій робота-дзеркала
       const r = await db.rpc('robot_alert');
-      if (r.data) notes = [{ kind: 'robot', label: r.data }, ...notes];
+      if (r.data) n = [{ kind: 'robot', label: r.data }, ...n];
     }
     // «Чат / Задачі»: розмови, де є щось нове не від мене
     if (window.Feedback) {
       const fb = await Feedback.counts().catch(() => ({ fresh: 0 }));
-      if (fb.fresh) notes.push({ kind: 'fb', label: `Нове в чаті / задачах: ${fb.fresh}` });
+      if (fb.fresh) n.push({ kind: 'fb', label: `Нове в чаті / задачах: ${fb.fresh}` });
       Feedback.refreshDot(fb);   // ті самі числа — без другого запиту
     }
+    // Календар: дні народження й свята — за 3 дні (або скільки вказано)
+    if (window.StaffCalendar) {
+      await StaffCalendar.ready.catch(() => {});
+      StaffCalendar.soon().forEach((x) => n.push({ kind: 'cal', label: x.text }));
+    }
+    notes = n;
     appBadge(notes.length);
     const cnt = (k) => notes.filter((x) => x.kind === k).length;
     tabEl.textContent = 'Кабінет';
@@ -2351,6 +2357,18 @@ window.Cabinet = (() => {
       const h = document.createElement('h3'); h.className = 'n-over'; h.textContent = '⚠ Робот-дзеркало'; p.appendChild(h);
       const m = document.createElement('p'); m.className = 'bell-robot'; m.textContent = x.label + '. Дані в базі в порядку; не оновлюється лише Google-таблиця. Напишіть розробнику.'; p.appendChild(m);
     });
+    const cal = notes.filter((x) => x.kind === 'cal');
+    if (cal.length) {
+      const h = document.createElement('h3'); h.className = 'n-cal'; h.textContent = '📅 Календар'; p.appendChild(h);
+      const ul = document.createElement('ul');
+      cal.forEach((x) => {
+        const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button'; b.className = 'bell-item';
+        b.innerHTML = '<b></b>'; b.firstChild.textContent = x.label;
+        b.onclick = (e) => { e.stopPropagation(); p.hidden = true; StaffCalendar.open(); };
+        li.appendChild(b); ul.appendChild(li);
+      });
+      p.appendChild(ul);
+    }
     const fbn = notes.filter((x) => x.kind === 'fb');
     if (fbn.length) {
       const h = document.createElement('h3'); h.className = 'n-new'; h.textContent = '💬 Чат / Задачі'; p.appendChild(h);

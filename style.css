@@ -1507,3 +1507,30 @@ input::placeholder, textarea::placeholder { color: #7a8591; }
 .list-cold { color: #c0392b; font-weight: 700; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .list-cold { color: #ff7b6b; } }
 :root[data-theme="dark"] .list-cold { color: #ff7b6b; }
+
+/* ---------- 📅 Календар (дні народження, свята) ---------- */
+.cal-btn { position: relative; }
+.cal-btn.cal-soon::after { content: ""; position: absolute; top: 2px; right: 2px; width: 9px; height: 9px; border-radius: 50%; background: #f2b705; box-shadow: 0 0 0 2px var(--sea); }
+.cal-panel { width: min(26rem, 94vw); }
+.cal-panel h2 { margin: 0 0 0.4rem; font-size: 1.05rem; }
+.cal-h { font-size: 0.85rem; margin: 0.6rem 0 0.3rem; color: var(--muted, #5b6875); text-transform: uppercase; letter-spacing: .03em; }
+.cal-list { list-style: none; margin: 0; padding: 0; }
+.cal-item { display: grid; grid-template-columns: 6.6rem 1fr auto; gap: 0.5rem; align-items: baseline; padding: 0.32rem 0.2rem; border-bottom: 1px solid var(--line); font-size: 0.9rem; }
+.cal-item:last-child { border-bottom: 0; }
+.cal-date { color: var(--muted, #5b6875); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cal-when { font-size: 0.8rem; color: var(--muted, #5b6875); white-space: nowrap; }
+.cal-near { background: #fff6d6; border-radius: 6px; }
+.cal-near .cal-when { color: #8a6a00; font-weight: 600; }
+.cal-hol .cal-title { font-weight: 600; color: var(--sea, #1b3a57); }
+.cal-all { margin-top: 0.7rem; }
+.cal-all summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+.cal-month { margin: 0.6rem 0 0.2rem; font-size: 0.85rem; }
+.cal-all .cal-item { grid-template-columns: 4.6rem 1fr auto; }
+.cal-del { background: none; border: 0; color: #b3261e; cursor: pointer; font-size: 0.85rem; padding: 0 0.2rem; }
+.cal-form { margin-top: 0.8rem; border-top: 1px solid var(--line); padding-top: 0.3rem; display: grid; gap: 0.4rem; }
+.cal-form input, .cal-form select { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--line); border-radius: 6px; min-width: 0; }
+.cal-row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.cal-row > select, .cal-row > input { flex: 1 1 9rem; }
+.cal-small { font-size: 0.8rem; }
+.cal-small input { width: 3.6rem; }
+.n-cal { color: #8a6a00; }

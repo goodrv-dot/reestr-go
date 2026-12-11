@@ -5,6 +5,8 @@
 // Перевірити старий режим у будь-якому браузері: додати до адреси ?legacy=1
 // ============================================================
 (function () {
+  // оформлення (тема й розмір тексту) — одразу, щоб не блимало
+  try { var th = localStorage.getItem('ui_theme'), fs = localStorage.getItem('ui_fs'); if (th) document.documentElement.setAttribute('data-theme', th); if (fs) document.documentElement.setAttribute('data-fs', fs); } catch (e) { /* без сховища — типове */ }
   var me = document.currentScript || document.querySelector('script[src*="boot.js"]');
   var m = me && me.src.match(/[?&]v=(\d+)/); var V = m ? m[1] : '';
   var force = /[?&]legacy=1/.test(location.search);
@@ -16,7 +18,7 @@
   window.__legacy = !modern;
 
   var APP = ['config.js', 'options.js', 'ui.js', 'clienterr.js', 'festive.js', 'validation.js', 'filters.js', 'segments.js', 'picker.js', 'merge.js', 'persons.js',
-    'export.js', 'import.js', 'mfa.js', 'staff.js', 'ua-map.js', 'dashboard.js', 'cabinet.js', 'lists.js', 'kids.js', 'presence.js', 'quicklinks.js', 'calendar.js', 'notes.js', 'map.js',
+    'export.js', 'import.js', 'mfa.js', 'staff.js', 'ua-map.js', 'dashboard.js', 'cabinet.js', 'lists.js', 'kids.js', 'presence.js', 'quicklinks.js', 'calendar.js', 'theme.js', 'notes.js', 'map.js',
     'feedback.js', 'nav.js', 'app.js'];
   var list = ['polyfills.js'];
   if (needDialog) list.push('vendor/dialog-polyfill-0.5.6.js');

@@ -26,16 +26,18 @@
     ".fx-snowbtn{font:inherit;font-size:.75rem;background:none;border:0;padding:.1rem 0;color:inherit;opacity:.75;cursor:pointer;white-space:nowrap}",
     ".fx-snowbtn:hover,.fx-snowbtn:focus-visible{opacity:1;text-decoration:underline}",
     ".fx-reload-row{display:flex;gap:.6rem;align-items:center}",
-    ".fx-marine{position:fixed;left:12px;bottom:10px;width:58px;height:74px;z-index:41;cursor:pointer;background:none;border:0;padding:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25));transition:transform .2s}",
-    ".fx-marine:hover{transform:translateY(-3px) rotate(-3deg)}",
-    ".fx-marine:focus-visible{outline:2px solid #2b6cb0;outline-offset:2px;border-radius:6px}",
-    ".fx-bubble{position:fixed;left:72px;bottom:56px;z-index:41;background:#fff;color:#1d2a35;border:1px solid #d7e0e7;border-radius:12px;padding:.45rem .7rem;font-size:.85rem;box-shadow:0 4px 14px rgba(0,0,0,.12);max-width:220px}",
-    '.fx-bubble::after{content:"";position:absolute;left:-7px;bottom:12px;border:7px solid transparent;border-right-color:#fff;border-left:0}',
-    "@media (max-width:640px){.fx-marine{width:44px;height:56px;left:6px;bottom:6px}.fx-bubble{left:54px;bottom:40px}}",
-    "@media print{.fx-snowcanvas,.fx-marine,.fx-bubble,.fx-hat{display:none!important}.topbar::after{display:none}}"
+    ".fx-topsnow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}",
+    ".fx-grandpa{position:absolute;top:6px;width:52px;height:60px;z-index:3;cursor:pointer;background:none;border:0;padding:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));transition:transform .2s;transform-origin:50% 100%;animation:fx-sway 4s ease-in-out infinite}",
+    ".fx-grandpa:hover{transform:translateY(-2px) scale(1.06)}",
+    ".fx-grandpa:focus-visible{outline:2px solid #ffd54a;outline-offset:2px;border-radius:6px}",
+    "@keyframes fx-sway{0%,100%{rotate:-3deg}50%{rotate:3deg}}",
+    "@media (prefers-reduced-motion:reduce){.fx-grandpa{animation:none}}",
+    ".fx-bubble{position:fixed;z-index:60;background:#fff;color:#1d2a35;border:1px solid #d7e0e7;border-radius:12px;padding:.45rem .7rem;font-size:.85rem;box-shadow:0 4px 14px rgba(0,0,0,.18);max-width:240px}",
+    '.fx-bubble::before{content:"";position:absolute;left:var(--fx-arrow,50%);top:-7px;margin-left:-7px;border:7px solid transparent;border-bottom-color:#fff;border-top:0}',
+    "@media print{.fx-snowcanvas,.fx-topsnow,.fx-grandpa,.fx-bubble,.fx-hat{display:none!important}.topbar::after{display:none}}"
   ].join("");
   var HAT = '<svg class="fx-hat" viewBox="0 0 60 52" aria-hidden="true"><path d="M6 40 C10 18 26 4 44 6 C52 7 56 14 55 22 C50 16 44 15 40 20 C36 26 36 34 38 40 Z" fill="#d62f2f"/><path d="M44 6 C52 7 56 14 55 22 C52 18 48 16 44 17 Z" fill="#b51f24"/><rect x="2" y="36" width="42" height="11" rx="5.5" fill="#fff"/><circle cx="55" cy="25" r="5.5" fill="#fff"/></svg>';
-  var MARINE = '<svg viewBox="0 0 58 74" width="100%" height="100%" aria-hidden="true"><ellipse cx="29" cy="71" rx="17" ry="2.5" fill="rgba(0,0,0,.15)"/><rect x="17" y="54" width="9" height="15" rx="3" fill="#24324a"/><rect x="31" y="54" width="9" height="15" rx="3" fill="#24324a"/><rect x="15" y="66" width="12" height="5" rx="2.5" fill="#1b1b1b"/><rect x="30" y="66" width="12" height="5" rx="2.5" fill="#1b1b1b"/><path d="M14 36 Q14 30 20 29 L37 29 Q43 30 43 36 L43 57 L14 57 Z" fill="#2c3d5a"/><path d="M24 29 L33 29 L30.5 38 L26.5 38 Z" fill="#fff"/><path d="M24.8 31.5 H32.2 M25.6 34.3 H31.4" stroke="#24324a" stroke-width="1.6"/><rect x="6" y="34" width="9" height="17" rx="4.5" fill="#2c3d5a" transform="rotate(12 10 36)"/><rect x="42" y="33" width="9" height="15" rx="4.5" fill="#2c3d5a" transform="rotate(-38 46 35)"/><circle cx="9" cy="52" r="3.4" fill="#f3c9a6"/><rect x="44" y="18" width="12" height="11" rx="1.5" fill="#2f8f5b"/><rect x="49" y="18" width="2.4" height="11" fill="#f2c94c"/><rect x="44" y="22.3" width="12" height="2.4" fill="#f2c94c"/><path d="M50 18 q-4 -4 -1 -5 q2 0 1 5 q1 -5 3 -5 q3 1 -3 5" fill="none" stroke="#f2c94c" stroke-width="1.3"/><circle cx="50.5" cy="30" r="3.4" fill="#f3c9a6"/><circle cx="28.5" cy="20" r="10" fill="#f3c9a6"/><circle cx="25" cy="20.5" r="1.2" fill="#2a2a2a"/><circle cx="32" cy="20.5" r="1.2" fill="#2a2a2a"/><path d="M25.5 24.6 Q28.5 27 31.5 24.6" stroke="#8a4b3a" stroke-width="1.3" fill="none" stroke-linecap="round"/><circle cx="22.8" cy="23.6" r="1.6" fill="#f0a3a3" opacity=".7"/><circle cx="34.2" cy="23.6" r="1.6" fill="#f0a3a3" opacity=".7"/><path d="M17 14 C19 4 31 -1 41 4 C45 6 46 11 44 14 C41 10 37 10 35 13 Z" fill="#d62f2f"/><rect x="16" y="11.5" width="26" height="6" rx="3" fill="#fff"/><circle cx="44.5" cy="14.5" r="3.4" fill="#fff"/></svg>';
+  var GRANDPA = '<svg viewBox="0 0 64 72" width="100%" height="100%" aria-hidden="true"><ellipse cx="30" cy="69.5" rx="20" ry="2.2" fill="rgba(0,0,0,.18)"/><path d="M50 14 L52 68" stroke="#c9a55a" stroke-width="2.4" stroke-linecap="round"/><path d="M51 4 l2.1 4.3 4.7.7-3.4 3.3.8 4.7-4.2-2.2-4.2 2.2.8-4.7-3.4-3.3 4.7-.7z" fill="#ffd54a" stroke="#e8b923" stroke-width=".6"/><path d="M6 46 C3 38 8 32 16 33 C21 34 23 40 21 47 C19 54 9 54 6 46 Z" fill="#8a5a2b"/><path d="M10 34 q4 -4 8 0" stroke="#6b4420" stroke-width="2" fill="none"/><rect x="9" y="38" width="6" height="5" rx="1" fill="#2f8f5b"/><rect x="11.4" y="38" width="1.2" height="5" fill="#f2c94c"/><path d="M18 30 Q30 25 42 30 L48 66 Q30 70 12 66 Z" fill="#d62f2f"/><path d="M29 30 L31 30 L31 66 L29 66 Z" fill="#fff"/><path d="M12 64 Q30 69 48 64 L48.6 68 Q30 72.5 11.4 68 Z" fill="#fff"/><rect x="17" y="47" width="26" height="3.4" rx="1.7" fill="#fff"/><path d="M18 31 Q12 36 13 45" stroke="#d62f2f" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="13.5" cy="46" r="3.6" fill="#fff"/><path d="M42 31 Q48 33 49 40" stroke="#d62f2f" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="49.5" cy="40.5" r="3.6" fill="#fff"/><circle cx="30" cy="20" r="8.5" fill="#f3c9a6"/><path d="M20.5 21 Q21 37 30 39 Q39 37 39.5 21 Q35 27 30 26 Q25 27 20.5 21 Z" fill="#fff"/><path d="M25 25.5 Q30 23 35 25.5 Q30 27.5 25 25.5 Z" fill="#f2f4f7"/><circle cx="26.6" cy="19.2" r="1.15" fill="#2a2a2a"/><circle cx="33.4" cy="19.2" r="1.15" fill="#2a2a2a"/><circle cx="30" cy="22.6" r="1.7" fill="#eb9a8a"/><path d="M24.5 16.6 q2.2 -1.4 4.2 0 M31.3 16.6 q2.2 -1.4 4.2 0" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M21 14 C22 5 33 1 40 6 C43 8 43.5 12 41.5 14 Z" fill="#d62f2f"/><rect x="20" y="11.8" width="21" height="5" rx="2.5" fill="#fff"/></svg>';
   var WISHES = ["З Новим роком! 🎄 Тепла, миру й сил вашим родинам.", "Дякуємо за вашу роботу — вона важлива для кожної родини. ❄", "Хай у новому році буде більше добрих новин! ✨"];
   function addStyle() {
     var s = document.createElement("style");
@@ -113,38 +115,146 @@
       raf = requestAnimationFrame(step);
     }
   }
+  function startAll() {
+    startSnow();
+    if (tcv) tcv._go();
+  }
   function stopSnow() {
     running = false;
     cancelAnimationFrame(raf);
     if (cv) {
       cv.hidden = true;
     }
+    if (tcv) tcv._go();
   }
   document.addEventListener("visibilitychange", function() {
     if (document.hidden) {
       running = false;
       cancelAnimationFrame(raf);
-    } else if (cv && !cv.hidden && !reduce && !off()) {
+      if (tcv) tcv._stop();
+    } else if (tcv) tcv._go();
+    if (!document.hidden && !running && cv && !cv.hidden && !reduce && !off()) {
       running = true;
       raf = requestAnimationFrame(step);
     }
   });
+  function place() {
+    var tb = document.querySelector(".topbar"), g = tb && tb.querySelector(".fx-grandpa");
+    if (!g) return;
+    if (off()) {
+      g.hidden = true;
+      return;
+    }
+    var L = tb.querySelector(".topbar-left"), R = tb.querySelector(".topbar-user");
+    if (!L || !R) {
+      g.hidden = true;
+      return;
+    }
+    var tr = tb.getBoundingClientRect(), W = 52, best = null;
+    var brand = tb.querySelector(".brand-box"), tabs = tb.querySelector(".tabs");
+    var right = R.getBoundingClientRect().left - tr.left;
+    [tabs, brand].forEach(function(el) {
+      if (!el || best) return;
+      var er = el.getBoundingClientRect();
+      if (er.top - tr.top > 40) return;
+      var from = er.right - tr.left, gap = right - from;
+      if (gap >= W + 40) best = from + (gap - W) / 2;
+    });
+    if (best == null) {
+      g.hidden = true;
+      return;
+    }
+    g.style.left = Math.round(best) + "px";
+    g.hidden = false;
+  }
+  var tcv = null, tctx = null, tfl = [], traf = 0, trun = false;
+  function topSnow(tb) {
+    if (tcv) return;
+    tcv = document.createElement("canvas");
+    tcv.className = "fx-topsnow";
+    tcv.setAttribute("aria-hidden", "true");
+    tb.insertBefore(tcv, tb.firstChild);
+    tctx = tcv.getContext("2d");
+    function size() {
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      tcv.width = tb.clientWidth * dpr;
+      tcv.height = tb.clientHeight * dpr;
+      tctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      var n = Math.round(tb.clientWidth / 14);
+      while (tfl.length < n) tfl.push(nf(true));
+      tfl.length = n;
+    }
+    function nf(any) {
+      return { x: Math.random() * tb.clientWidth, y: any ? Math.random() * tb.clientHeight : -4, r: 0.8 + Math.random() * 1.8, s: 0.25 + Math.random() * 0.6, d: Math.random() * 6.28, o: 0.5 + Math.random() * 0.5 };
+    }
+    function draw2() {
+      tctx.clearRect(0, 0, tb.clientWidth, tb.clientHeight);
+      tctx.fillStyle = "#fff";
+      for (var i = 0; i < tfl.length; i++) {
+        var f = tfl[i];
+        tctx.globalAlpha = f.o;
+        tctx.beginPath();
+        tctx.arc(f.x, f.y, f.r, 0, 6.283);
+        tctx.fill();
+      }
+      tctx.globalAlpha = 1;
+    }
+    function step2() {
+      if (!trun) return;
+      for (var i = 0; i < tfl.length; i++) {
+        var f = tfl[i];
+        f.d += 0.012;
+        f.y += f.s;
+        f.x += Math.sin(f.d) * 0.3;
+        if (f.y > tb.clientHeight + 3) tfl[i] = nf(false);
+      }
+      draw2();
+      traf = requestAnimationFrame(step2);
+    }
+    size();
+    window.addEventListener("resize", size);
+    try {
+      new ResizeObserver(size).observe(tb);
+    } catch (e) {
+    }
+    tcv._go = function() {
+      if (off()) {
+        trun = false;
+        cancelAnimationFrame(traf);
+        tctx.clearRect(0, 0, tb.clientWidth, tb.clientHeight);
+        return;
+      }
+      if (reduce) {
+        draw2();
+        return;
+      }
+      if (!trun && !document.hidden) {
+        trun = true;
+        traf = requestAnimationFrame(step2);
+      }
+    };
+    tcv._stop = function() {
+      trun = false;
+      cancelAnimationFrame(traf);
+    };
+    tcv._go();
+  }
   function decorate() {
     var tb = document.querySelector(".topbar");
     if (tb && getComputedStyle(tb).position === "static") tb.style.position = "relative";
     var box = document.querySelector(".brand-box");
     if (box && !box.querySelector(".fx-hat")) box.insertAdjacentHTML("afterbegin", HAT);
-    if (!document.querySelector(".fx-marine")) {
-      var m = document.createElement("button");
-      m.type = "button";
-      m.className = "fx-marine";
-      m.title = "З Новим роком! (сховати — «❄ Без снігу» вгорі)";
-      m.hidden = off();
-      m.setAttribute("aria-label", "Новорічне привітання");
-      m.innerHTML = MARINE;
-      document.body.appendChild(m);
+    if (tb && !tb.querySelector(".fx-grandpa")) {
+      var g = document.createElement("button");
+      g.type = "button";
+      g.className = "fx-grandpa";
+      g.hidden = true;
+      g.title = "З Новим роком! (сховати — «❄ Без снігу» під «Реєстр»)";
+      g.setAttribute("aria-label", "Новорічне привітання від Діда Мороза");
+      g.innerHTML = GRANDPA;
+      tb.appendChild(g);
       var bub = null, k = 0;
-      m.addEventListener("click", function() {
+      g.addEventListener("click", function() {
         if (bub) {
           bub.remove();
           bub = null;
@@ -155,6 +265,11 @@
         bub.setAttribute("role", "status");
         bub.textContent = WISHES[k++ % WISHES.length];
         document.body.appendChild(bub);
+        var r = g.getBoundingClientRect(), w = bub.offsetWidth;
+        var left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+        bub.style.left = left + "px";
+        bub.style.top = r.bottom + 10 + "px";
+        bub.style.setProperty("--fx-arrow", r.left + r.width / 2 - left + "px");
         setTimeout(function() {
           if (bub) {
             bub.remove();
@@ -162,7 +277,14 @@
           }
         }, 6e3);
       });
+      place();
+      window.addEventListener("resize", place);
+      try {
+        new ResizeObserver(place).observe(tb);
+      } catch (e) {
+      }
     }
+    if (tb) topSnow(tb);
     var rb = document.getElementById("app-reload");
     if (rb && !document.getElementById("fx-snowbtn")) {
       var row = document.createElement("div");
@@ -175,16 +297,15 @@
       b.className = "fx-snowbtn";
       var upd = function() {
         b.textContent = off() ? "❄ Сніг" : "❄ Без снігу";
-        b.title = off() ? "Увімкнути новорічний сніг і морпіха" : "Вимкнути сніг і морпіха внизу (на цьому пристрої)";
-        var mm = document.querySelector(".fx-marine");
-        if (mm) mm.hidden = off();
+        b.title = off() ? "Увімкнути новорічний сніг і Діда Мороза" : "Вимкнути сніг і Діда Мороза (на цьому пристрої)";
+        place();
       };
       upd();
       row.appendChild(b);
       b.addEventListener("click", function() {
         setOff(!off());
         if (off()) stopSnow();
-        else startSnow();
+        else startAll();
         upd();
       });
     }

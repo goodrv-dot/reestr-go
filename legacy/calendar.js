@@ -114,10 +114,188 @@ window.StaffCalendar = (() => {
     if (text != null) e.textContent = text;
     return e;
   }
+  const VIEWS = [["list", "Список"], ["week", "Тиждень"], ["month", "Місяць"], ["year", "Рік"]];
+  let view = (() => {
+    try {
+      return localStorage.getItem("cal_view") || "list";
+    } catch (e) {
+      return "list";
+    }
+  })();
+  let cursor = today();
+  const sameDay = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  function on(d) {
+    return rows.filter((r) => r.month === d.getMonth() + 1 && sameDay(dateIn(r, d.getFullYear()), d)).sort((a, b) => a.kind.localeCompare(b.kind));
+  }
+  const label = (r) => r.kind === "birthday" ? "🎂 " + short(r) : r.title;
+  const mondayOf = (d) => {
+    const x = new Date(d);
+    x.setDate(x.getDate() - (x.getDay() + 6) % 7);
+    x.setHours(0, 0, 0, 0);
+    return x;
+  };
   function render() {
     const p = $("cal-panel");
     p.innerHTML = "";
-    p.appendChild(el("h2", null, "📅 Календар"));
+    p.classList.toggle("cal-wide", view === "year");
+    const head = el("div", "cal-head");
+    head.appendChild(el("h2", null, "📅 Календар"));
+    const tabs = el("div", "cal-tabs");
+    tabs.setAttribute("role", "tablist");
+    VIEWS.forEach(([k, t]) => {
+      const b = el("button", "cal-tab", t);
+      b.type = "button";
+      b.setAttribute("role", "tab");
+      b.setAttribute("aria-selected", String(view === k));
+      b.onclick = (e) => {
+        e.stopPropagation();
+        view = k;
+        cursor = today();
+        try {
+          localStorage.setItem("cal_view", k);
+        } catch (e2) {
+        }
+        render();
+      };
+      tabs.appendChild(b);
+    });
+    head.appendChild(tabs);
+    p.appendChild(head);
+    if (view === "week") renderWeek(p);
+    else if (view === "month") renderMonth(p);
+    else if (view === "year") renderYear(p);
+    else renderList(p);
+    if (isAdmin) p.appendChild(addForm());
+  }
+  function nav(p, title, step) {
+    const n = el("div", "cal-nav");
+    const prev = el("button", "cal-arrow", "‹");
+    prev.type = "button";
+    prev.setAttribute("aria-label", "Попередній");
+    const next2 = el("button", "cal-arrow", "›");
+    next2.type = "button";
+    next2.setAttribute("aria-label", "Наступний");
+    const t = el("button", "cal-navtitle", title);
+    t.type = "button";
+    t.title = "Повернутись до сьогодні";
+    prev.onclick = (e) => {
+      e.stopPropagation();
+      step(-1);
+      render();
+    };
+    next2.onclick = (e) => {
+      e.stopPropagation();
+      step(1);
+      render();
+    };
+    t.onclick = (e) => {
+      e.stopPropagation();
+      cursor = today();
+      render();
+    };
+    n.append(prev, t, next2);
+    p.appendChild(n);
+  }
+  function renderWeek(p) {
+    const start = mondayOf(cursor), end = new Date(start);
+    end.setDate(end.getDate() + 6);
+    nav(p, `${start.getDate()} ${MONTHS[start.getMonth()]} — ${end.getDate()} ${MONTHS[end.getMonth()]} ${end.getFullYear()}`, (k) => {
+      cursor = new Date(start);
+      cursor.setDate(cursor.getDate() + 7 * k);
+    });
+    const ul = el("ul", "cal-week");
+    const t0 = today();
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(start);
+      d.setDate(d.getDate() + i);
+      const li = el("li", "cal-wday" + (sameDay(d, t0) ? " cal-today" : "") + (i > 4 ? " cal-weekend" : ""));
+      li.appendChild(el("span", "cal-wd", `${WD[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`));
+      const ev = on(d), box = el("span", "cal-wev");
+      if (!ev.length) box.appendChild(el("span", "muted", "—"));
+      ev.forEach((r) => {
+        const x = el("span", "cal-chip" + (r.kind === "birthday" ? " cal-chip-bd" : " cal-chip-hol"), label(r) + jubilee(r, d));
+        if (r.note) x.title = r.note;
+        box.appendChild(x);
+      });
+      li.appendChild(box);
+      ul.appendChild(li);
+    }
+    p.appendChild(ul);
+  }
+  function monthGrid(y, m, mini, pick) {
+    const g = el("div", "cal-grid" + (mini ? " cal-mini" : ""));
+    ["пн", "вт", "ср", "чт", "пт", "сб", "нд"].forEach((w) => g.appendChild(el("span", "cal-gh", mini ? w[0] : w)));
+    const first = new Date(y, m, 1), lead = (first.getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate(), t0 = today();
+    for (let i = 0; i < lead; i++) g.appendChild(el("span", "cal-gc cal-empty"));
+    for (let dn = 1; dn <= days; dn++) {
+      const d = new Date(y, m, dn), ev = on(d);
+      const c = el(mini ? "span" : "button", "cal-gc" + (sameDay(d, t0) ? " cal-today" : "") + (ev.some((r) => r.kind === "birthday") ? " has-bd" : "") + (ev.some((r) => r.kind !== "birthday") ? " has-hol" : ""));
+      if (!mini) c.type = "button";
+      c.appendChild(el("span", "cal-dn", String(dn)));
+      if (ev.length) {
+        c.title = ev.map((r) => label(r) + jubilee(r, d)).join("\n");
+        if (!mini) c.appendChild(el("span", "cal-marks", ev.map((r) => r.kind === "birthday" ? "🎂" : (r.title.match(/^\p{Extended_Pictographic}/u) || ["🎖"])[0]).slice(0, 3).join("")));
+      }
+      if (pick) c.onclick = (e) => {
+        e.stopPropagation();
+        pick(d, ev);
+      };
+      g.appendChild(c);
+    }
+    return g;
+  }
+  function renderMonth(p) {
+    const y = cursor.getFullYear(), m = cursor.getMonth();
+    nav(p, `${MONTHS_N[m]} ${y}`, (k) => {
+      cursor = new Date(y, m + k, 1);
+    });
+    const info = el("div", "cal-dayinfo");
+    const show = (d, ev) => {
+      info.innerHTML = "";
+      info.appendChild(el("div", "cal-dayh", `${WD[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}`));
+      if (!ev.length) info.appendChild(el("div", "muted", "Подій немає."));
+      ev.forEach((r) => info.appendChild(el("div", "cal-chip" + (r.kind === "birthday" ? " cal-chip-bd" : " cal-chip-hol"), label(r) + jubilee(r, d))));
+    };
+    p.appendChild(monthGrid(y, m, false, show));
+    const list = rows.map((r) => ({ r, d: dateIn(r, y) })).filter((x) => x.d.getMonth() === m).sort((a, b) => a.d - b.d);
+    p.appendChild(info);
+    if (list.length) {
+      const ul = el("ul", "cal-list");
+      list.forEach((x) => {
+        const li = el("li", "cal-item" + (x.r.kind === "birthday" ? " cal-bd" : " cal-hol"));
+        li.appendChild(el("span", "cal-date", `${x.d.getDate()} ${MONTHS[m]}, ${WD[x.d.getDay()]}`));
+        li.appendChild(el("span", "cal-title", label(x.r) + jubilee(x.r, x.d)));
+        li.appendChild(el("span", "cal-when", ""));
+        ul.appendChild(li);
+      });
+      p.appendChild(ul);
+    } else p.appendChild(el("p", "muted", "У цьому місяці подій немає."));
+  }
+  function renderYear(p) {
+    const y = cursor.getFullYear();
+    nav(p, String(y), (k) => {
+      cursor = new Date(y + k, 0, 1);
+    });
+    const wrap = el("div", "cal-year");
+    for (let m = 0; m < 12; m++) {
+      const box = el("div", "cal-ym");
+      const h = el("button", "cal-ymh", MONTHS_N[m]);
+      h.type = "button";
+      h.title = "Відкрити місяць";
+      h.onclick = (e) => {
+        e.stopPropagation();
+        view = "month";
+        cursor = new Date(y, m, 1);
+        render();
+      };
+      box.appendChild(h);
+      box.appendChild(monthGrid(y, m, true, null));
+      wrap.appendChild(box);
+    }
+    p.appendChild(wrap);
+    p.appendChild(el("p", "muted cal-small", "🎂 жовтим — дні народження, блакитним — свята. Наведіть на день, щоб побачити подію; натисніть на назву місяця — відкриється місяць."));
+  }
+  function renderList(p) {
     const up = rows.map((r) => ({ r, ...next(r) })).filter((x) => x.days <= 30).sort((a, b) => a.days - b.days || a.r.kind.localeCompare(b.r.kind));
     p.appendChild(el("h3", "cal-h", "Найближчі 30 днів"));
     if (!up.length) p.appendChild(el("p", "muted", "Найближчим часом подій немає."));
@@ -173,7 +351,6 @@ window.StaffCalendar = (() => {
       all.appendChild(ul);
     }
     p.appendChild(all);
-    if (isAdmin) p.appendChild(addForm());
   }
   function addForm() {
     const f = el("form", "cal-form");

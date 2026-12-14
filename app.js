@@ -50,6 +50,7 @@ function showApp(operator, userId) {
   const erp = $('erp-link'), erpUrl = window.APP_CONFIG.ERP_URL;
   erp.hidden = !erpUrl; // бачать усі співробітники
   if (!erp.hidden) erp.href = erpUrl;
+  try { Doviday.init(db); } catch (e) { console.error(e); }   // «Доповіді ↗» — лише учасникам «Доповідей»
   Persons.init(db, operator).then(() => {
     if (!window.__exp) {
       Exporter.init();
@@ -217,6 +218,7 @@ async function logout(message) {
   try { Presence.stop(); } catch { /* ок */ }
   try { QuickLinks.stop(); } catch { /* ок */ }
   try { StaffCalendar.stop(); } catch { /* ок */ }
+  try { Doviday.stop(); } catch { /* ок */ }
   await db.auth.signOut();
   showLogin(message);
 }

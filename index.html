@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com; connect-src 'self' https://pbvlnjcutnehjcqimubz.supabase.co wss://pbvlnjcutnehjcqimubz.supabase.co https://router.project-osrm.org https://nominatim.openstreetmap.org; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://tile.openstreetmap.org https://server.arcgisonline.com; connect-src 'self' https://pbvlnjcutnehjcqimubz.supabase.co wss://pbvlnjcutnehjcqimubz.supabase.co https://yabdjlwrxnovouxesqfw.supabase.co https://router.project-osrm.org https://nominatim.openstreetmap.org; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <link rel="manifest" href="manifest.webmanifest">
   <meta name="theme-color" content="#133c55">
@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=1796995352">
+  <link rel="stylesheet" href="style.css?v=1797253594">
 </head>
 <body>
 
@@ -65,6 +65,7 @@
           <button type="button" class="tab" data-tab="lists" hidden>Списки</button>
           <button type="button" class="tab" data-tab="staff" id="staff-tab" hidden>Співробітники</button>
           <a id="erp-link" class="tab tab-ext" target="_blank" rel="noopener" hidden title="Відкрити ERP у новій вкладці">ERP ↗</a>
+          <a id="dv-link" class="tab tab-ext" target="_blank" rel="noopener" hidden>Доповіді ↗</a>
           <button type="button" class="tab" data-tab="sendpulse" hidden>Розсилка</button>
           <button type="button" class="tab" data-tab="notes">Нотатки</button>
           <button type="button" class="tab" data-tab="manual">Мануал</button>
@@ -906,6 +907,7 @@
           <li>Число на кнопці й рядок у дзвіночку — розмови, де є щось нове не від вас (нове повідомлення, відповідь, змінений статус). Фільтр «Показати»: непрочитані, мої відкриті задачі, мені, надіслані мною. Розмову бачать лише її учасники; видалити може автор або адміністратор.</li>
           <li><b>Число на ярлику.</b> Скільки сповіщень у дзвіночку — видно на вкладці браузера («(3) Реєстр») і, якщо сайт встановлено як застосунок (ярлик на робочому столі / панелі задач), — на його значку. Оновлюється, поки сайт відкритий (хоч у фоні). <b>iPhone / iPad</b> (iOS 16.4 і новіше, програма додана на екран «Додому»): відкрийте дзвіночок і натисніть «📱 Показувати число на значку програми» → «Дозволити». <b>Android</b> поки показує число лише на вкладці й у дзвіночку — на значку програми воно з’явиться після підключення push-сповіщень.</li>
           <li><b>ERP ↗</b> у меню перед «Мануал» — перехід у програму ERP (відкривається в новій вкладці, реєстр лишається відкритим). Кнопку бачать усі співробітники.</li>
+          <li><b>Доповіді ↗</b> — поруч з «ERP ↗», лише в тих, хто бере участь у «Доповідях» (ERP 3.0). Відкриває сайт «Доповідей» у новій вкладці. Цифри біля назви: <span style="color:#c0392b">червона</span> — прострочені задачі, сіра — задачі на сьогодні, <span style="color:#b7791f">жовта</span> — (для керівника) скільки людей ще не подали доповідь. Оновлюється сама кожні 5 хвилин; наведіть мишку — побачите розшифровку.</li>
           <li>Оновлення сторінки (F5) не збиває з місця: лишаєтесь на тій самій вкладці, у тому самому модулі кабінету й у відкритій справі.</li>
         </ul>
       </section>
@@ -1843,6 +1845,6 @@
   </dialog>
   <div id="print-area" class="print-area" aria-hidden="true"></div>
   <!-- скрипти підключає boot.js: сучасні — для нових браузерів, legacy/ — для старіших iPhone (див. tools/build-legacy.mjs) -->
-  <script src="boot.js?v=1796995352"></script>
+  <script src="boot.js?v=1797253594"></script>
 </body>
 </html>

@@ -49,6 +49,11 @@ function showApp(operator, userId) {
   const erp = $("erp-link"), erpUrl = window.APP_CONFIG.ERP_URL;
   erp.hidden = !erpUrl;
   if (!erp.hidden) erp.href = erpUrl;
+  try {
+    Doviday.init(db);
+  } catch (e) {
+    console.error(e);
+  }
   Persons.init(db, operator).then(() => {
     if (!window.__exp) {
       Exporter.init();
@@ -240,6 +245,10 @@ async function logout(message) {
   }
   try {
     StaffCalendar.stop();
+  } catch (e) {
+  }
+  try {
+    Doviday.stop();
   } catch (e) {
   }
   await db.auth.signOut();

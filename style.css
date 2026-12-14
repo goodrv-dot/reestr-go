@@ -1083,7 +1083,7 @@ body.read-only .sum-cell.is-ro { cursor: default; }
 /* Особи: швидкий вибір модуля і період */
 .quick-date .filter-daterange { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
 .quick-date .filter-daterange select, .quick-date .filter-daterange input { font: inherit; font-size: 0.9rem; padding: 0.25rem 0.4rem; border: 1px solid var(--line); border-radius: 8px; background: var(--white, #fff); color: inherit; }
-.tab-ext { text-decoration: none; display: inline-flex; align-items: center; }
+.tab-ext { text-decoration: none; display: inline-flex; align-items: center; white-space: nowrap; }
 /* Особисті мітки адміністратора */
 .mark-dots { display: inline-flex; gap: 0.3rem; margin-top: 0.3rem; }
 .mark-dot { width: 0.95rem; height: 0.95rem; border-radius: 50%; padding: 0; cursor: pointer;
@@ -1605,3 +1605,9 @@ html[data-theme="night"] .fx-hat { filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)
 .theme-fs button { font: inherit; flex: 1; border: 1px solid var(--line); background: var(--white); border-radius: 8px; padding: 0.3rem; cursor: pointer; color: var(--ink); }
 .theme-fs button[aria-pressed="true"] { background: var(--sea); color: #fff; border-color: var(--sea); }
 .theme-h { font-size: 0.8rem; color: var(--muted); margin: 0.7rem 0 0.2rem; text-transform: uppercase; letter-spacing: .03em; }
+
+/* «Доповіді ↗» — лічильники */
+.dv-n { display: inline-block; min-width: 1.25em; margin-left: 0.3em; padding: 0 0.35em; border-radius: 999px; font-size: 0.75em; font-weight: 700; line-height: 1.5; text-align: center; color: #fff; }
+.dv-over { background: #c0392b; }
+.dv-open { background: #7b8794; }
+.dv-miss { background: #d69e2e; }

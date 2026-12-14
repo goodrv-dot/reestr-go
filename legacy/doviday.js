@@ -1,7 +1,10 @@
 // АВТОМАТИЧНО з doviday.js (tools/build-legacy.mjs) — не редагувати вручну
 (function() {
   const BADGE_URL = "https://yabdjlwrxnovouxesqfw.supabase.co/functions/v1/reestr-badge";
-  const SITE_URL = "https://marinecorpserp.github.io/nexus-doviday/";
+  const siteUrl = () => {
+    const u = window.APP_CONFIG && window.APP_CONFIG.ERP_URL || "";
+    return u ? u + (u.includes("?") ? "&" : "?") + "tab=doviday" : "https://marinecorpserp.github.io/nexus-doviday/";
+  };
   const EVERY = 5 * 60 * 1e3;
   let db = null, timer = null, busy = false;
   const el = () => document.getElementById("dv-link");
@@ -12,7 +15,7 @@
       a.hidden = true;
       return;
     }
-    a.href = SITE_URL;
+    a.href = siteUrl();
     a.hidden = false;
     const parts = [], tip = [];
     if (b.overdue > 0) {

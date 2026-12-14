@@ -2,7 +2,8 @@
 // Цифри дає міст у проєкті ERP (функція reestr-badge): він перевіряє вхід у Реєстр і повертає тільки лічильники.
 (function () {
   const BADGE_URL = 'https://yabdjlwrxnovouxesqfw.supabase.co/functions/v1/reestr-badge';
-  const SITE_URL = 'https://marinecorpserp.github.io/nexus-doviday/';
+  // «Доповіді» відкриваємо всередині ERP (вкладка doviday): та сама адреса, що в «ERP ↗», + ?tab=doviday
+  const siteUrl = () => { const u = (window.APP_CONFIG && window.APP_CONFIG.ERP_URL) || ''; return u ? u + (u.includes('?') ? '&' : '?') + 'tab=doviday' : 'https://marinecorpserp.github.io/nexus-doviday/'; };
   const EVERY = 5 * 60 * 1000;
   let db = null, timer = null, busy = false;
   const el = () => document.getElementById('dv-link');
@@ -10,7 +11,7 @@
   function render(b) {
     const a = el(); if (!a) return;
     if (!b || !b.visible) { a.hidden = true; return; }
-    a.href = SITE_URL; a.hidden = false;
+    a.href = siteUrl(); a.hidden = false;
     const parts = [], tip = [];
     if (b.overdue > 0) { parts.push(`<span class="dv-n dv-over">${b.overdue}</span>`); tip.push(`прострочено: ${b.overdue}`); }
     if (b.open_today > 0) { parts.push(`<span class="dv-n dv-open">${b.open_today}</span>`); tip.push(`на сьогодні: ${b.open_today}`); }

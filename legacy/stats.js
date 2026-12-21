@@ -79,6 +79,12 @@ window.StaffStats = (() => {
     } catch (_) {
     }
   }
+  function stickTop() {
+    const tb = document.querySelector(".topbar");
+    if (!tb) return;
+    const top = getComputedStyle(tb).position === "sticky" ? tb.offsetHeight : 0;
+    document.documentElement.style.setProperty("--strip-top", top + "px");
+  }
   async function render() {
     var _a;
     const p = $("stat-panel");
@@ -167,6 +173,13 @@ window.StaffStats = (() => {
     }
     if (wired) return;
     wired = true;
+    stickTop();
+    window.addEventListener("resize", stickTop);
+    try {
+      const tb = document.querySelector(".topbar");
+      if (tb && window.ResizeObserver) new ResizeObserver(stickTop).observe(tb);
+    } catch (_) {
+    }
     ["mousemove", "keydown", "click", "touchstart", "scroll", "input"].forEach((ev) => document.addEventListener(ev, touch, { passive: true, capture: true }));
     document.addEventListener("visibilitychange", () => {
       if (!document.hidden) {

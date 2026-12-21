@@ -1640,6 +1640,7 @@ html[data-theme="night"] .fx-hat { filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)
 /* смужка «📊 Сьогодні» під меню */
 .my-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.45rem; width: 100%; margin: 0; padding: 0.35rem clamp(1rem, 4vw, 2.5rem); border: 0; border-top: 1px solid rgba(255,255,255,.12); border-radius: 0; background: #0f3348; color: #e8f0f5; font: inherit; font-size: 0.82rem; text-align: left; cursor: pointer; }
 .my-strip:hover { background: #164661; }
+.my-strip { position: sticky; top: var(--strip-top, 0px); z-index: 14; }
 .my-strip[hidden] { display: none; }
 .my-strip .ms-h { font-weight: 700; color: #fff; }
 .my-strip b { color: #f2d27a; }

@@ -68,6 +68,13 @@ window.StaffStats = (() => {
     } catch (_) { /* наступного разу */ }
   }
 
+  // смужка закріплена вгорі: якщо шапка теж «липка» (комп’ютер) — стоїть одразу під нею, інакше — під краєм екрана
+  function stickTop() {
+    const tb = document.querySelector('.topbar'); if (!tb) return;
+    const top = getComputedStyle(tb).position === 'sticky' ? tb.offsetHeight : 0;
+    document.documentElement.style.setProperty('--strip-top', top + 'px');
+  }
+
   // ---------- панель ----------
   async function render() {
     const p = $('stat-panel');
@@ -124,6 +131,8 @@ window.StaffStats = (() => {
     if (!pingTimer) { ping(); pingTimer = setInterval(ping, 60 * 1000); }
     myId = null; if (!stripTimer) { setTimeout(strip, 1500); stripTimer = setInterval(strip, 3 * 60 * 1000); }
     if (wired) return; wired = true;
+    stickTop(); window.addEventListener('resize', stickTop);
+    try { const tb = document.querySelector('.topbar'); if (tb && window.ResizeObserver) new ResizeObserver(stickTop).observe(tb); } catch (_) { /* ок */ }
     ['mousemove', 'keydown', 'click', 'touchstart', 'scroll', 'input'].forEach((ev) => document.addEventListener(ev, touch, { passive: true, capture: true }));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { touch(); ping(); strip(); } });
     const ms = $('my-strip'); if (ms) ms.addEventListener('click', (e) => { e.stopPropagation(); const p = $('stat-panel'); p.hidden = !p.hidden; if (!p.hidden) render(); });

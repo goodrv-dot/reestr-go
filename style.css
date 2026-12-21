@@ -1633,3 +1633,6 @@ html[data-theme="night"] .fx-hat { filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)
 .st-table tr.st-detail td { text-align: left; white-space: normal; background: rgba(19,60,85,.03); }
 .st-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #c8cfd5; margin-right: 0.4rem; vertical-align: middle; }
 .st-dot.on { background: #2e9e5b; box-shadow: 0 0 0 2px rgba(46,158,91,.25); }
+/* банер «Вийшла нова версія» */
+.upd-banner { position: fixed; z-index: 60; left: 50%; bottom: 1rem; transform: translateX(-50%); background: #133c55; color: #fff; padding: 0.55rem 0.9rem; border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: 0.9rem; display: flex; gap: 0.6rem; align-items: center; max-width: 94vw; }
+.upd-banner button { background: #f2b705; color: #133c55; border: 0; border-radius: 999px; padding: 0.25rem 0.8rem; font-weight: 700; cursor: pointer; }

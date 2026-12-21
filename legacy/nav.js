@@ -82,3 +82,56 @@ document.addEventListener("click", (e) => {
   } catch (e) {
   }
 }
+{
+  let banner2 = function() {
+    if (document.getElementById("upd-banner")) return;
+    const b = document.createElement("div");
+    b.id = "upd-banner";
+    b.className = "upd-banner";
+    b.setAttribute("role", "status");
+    b.innerHTML = '🔄 Вийшла нова версія програми. <button type="button">Оновити зараз</button>';
+    b.querySelector("button").onclick = reload;
+    document.body.appendChild(b);
+  };
+  var banner = banner2;
+  const cur = (() => {
+    const s = document.querySelector('script[src*="boot.js"]');
+    const m = s && /[?&]v=(\d+)/.exec(s.getAttribute("src"));
+    return m ? m[1] : "";
+  })();
+  let last = Date.now(), found = "";
+  ["mousemove", "keydown", "click", "touchstart", "scroll"].forEach((ev) => document.addEventListener(ev, () => {
+    last = Date.now();
+  }, { passive: true, capture: true }));
+  const typing = () => {
+    const a = document.activeElement;
+    return !!(a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)));
+  };
+  const reload = () => {
+    const rb = document.getElementById("app-reload");
+    if (rb) rb.click();
+    else location.reload();
+  };
+  async function check() {
+    if (!cur) return;
+    try {
+      if (!found) {
+        const r = await fetch(location.pathname + "?_vc=" + Date.now().toString(36), { cache: "no-store", credentials: "same-origin" });
+        if (!r.ok) return;
+        const m = /boot\.js\?v=(\d+)/.exec(await r.text());
+        if (m && m[1] !== cur) found = m[1];
+      }
+      if (found) {
+        banner2();
+        if (Date.now() - last > 10 * 60 * 1e3 && !typing()) reload();
+      }
+    } catch (e) {
+    }
+  }
+  if (cur) {
+    setInterval(check, 5 * 60 * 1e3);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) check();
+    });
+  }
+}

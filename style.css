@@ -1647,3 +1647,4 @@ html[data-theme="night"] .fx-hat { filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)
 .my-strip .ms-sep { opacity: .45; }
 .my-strip .ms-more { margin-left: auto; opacity: .75; font-size: 0.78rem; }
 @media (max-width: 640px) { .my-strip { font-size: 0.76rem; padding: 0.25rem 0.5rem; } .my-strip .ms-more { display: none; } }
+.st-warn { color: #d69e2e; cursor: help; }

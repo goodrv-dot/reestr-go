@@ -95,6 +95,11 @@ window.StaffStats = (() => {
       const [d, w] = await Promise.all([stats("day", uid), stats("week", uid)]);
       const me = (rows) => rows.find((r) => r.user_id === uid) || {};
       let html = "<h2>📊 Моя робота</h2><h3>Сьогодні</h3>" + tiles(me(d)) + "<h3>Цей тиждень</h3>" + tiles(me(w));
+      try {
+        const st = (await db.rpc("stats_start")).data;
+        if (st && new Date(st) <= /* @__PURE__ */ new Date()) html += `<p class="muted st-note">📌 Статистика рахується з ${new Date(st).toLocaleDateString("uk-UA")} — від цієї дати однаково для всіх.</p>`;
+      } catch (_) {
+      }
       html += '<p class="muted st-note">Рахується автоматично з історії справ і карток. Активний час — лише коли ви працюєте в програмі (після 3 хв бездіяльності не рахується). «Опрацьовано зі списків» — записи з ваших списків, у яких ви щось змінили після додавання.</p>';
       if (isAdmin) html += '<div id="st-team"></div>';
       p.innerHTML = html;
@@ -132,10 +137,10 @@ window.StaffStats = (() => {
     let t = `<p class="muted">${title} · зараз онлайн: <b>${on}</b> · натисніть на людину — деталі</p><div class="st-table-wrap"><table class="st-table"><thead><tr><th>Співробітник</th>` + cols.map(([, l]) => `<th>${l}</th>`).join("") + "</tr></thead><tbody>";
     rows.forEach((r) => {
       const idle = !(r.active_min | 0) && !(r.changes | 0) && !(r.cards_changed | 0);
-      t += `<tr data-u="${r.user_id}" class="${idle ? "st-idle" : ""}${openUser === r.user_id ? " is-open" : ""}" title="Показати деталі"><td><span class="st-dot${online(r) ? " on" : ""}" title="${online(r) ? "Зараз у програмі" : r.last_seen ? "Був(ла): " + new Date(r.last_seen).toLocaleString("uk-UA") : "Ще не було даних"}"></span>${esc(r.full_name)}</td>` + cols.map(([k, , f]) => `<td>${f ? f(r[k]) : r[k] | 0}</td>`).join("") + "</tr>";
+      t += `<tr data-u="${r.user_id}" class="${idle ? "st-idle" : ""}${openUser === r.user_id ? " is-open" : ""}" title="Показати деталі"><td><span class="st-dot${online(r) ? " on" : ""}" title="${online(r) ? "Зараз у програмі" : r.last_seen ? "Був(ла): " + new Date(r.last_seen).toLocaleString("uk-UA") : "Ще не було даних"}"></span>${esc(r.full_name)}${(r.changes | 0) > 0 && !(r.active_min | 0) ? ' <span class="st-warn" title="Є зміни, але немає даних про час — схоже, у людини стара версія програми (не натиснула «Оновити»)">⚠</span>' : ""}</td>` + cols.map(([k, , f]) => `<td>${f ? f(r[k]) : r[k] | 0}</td>`).join("") + "</tr>";
       if (openUser === r.user_id) t += `<tr class="st-detail"><td colspan="${cols.length + 1}">${tiles(r)}<p class="muted">У списках усього: ${r.list_open | 0} · карток змінено: ${r.cards_changed | 0}</p></td></tr>`;
     });
-    t += '</tbody></table></div><p class="muted st-note">Сірим — за період жодної дії. Онлайн — зелена крапка (працював(ла) за останні 3 хв).</p>';
+    t += '</tbody></table></div><p class="muted st-note">Сірим — за період жодної дії. ⚠ — є зміни, але час не рахується (стара версія програми). Онлайн — зелена крапка (працював(ла) за останні 3 хв).</p>';
     box.querySelector("p").outerHTML = t;
     box.querySelectorAll("tr[data-u]").forEach((tr) => {
       tr.onclick = (e) => {

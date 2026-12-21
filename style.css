@@ -1611,3 +1611,25 @@ html[data-theme="night"] .fx-hat { filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)
 .dv-over { background: #c0392b; }
 .dv-open { background: #7b8794; }
 .dv-miss { background: #d69e2e; }
+
+/* «📊 Моя робота» */
+.stat-panel.st-wide { width: min(46rem, 96vw); }
+.st-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(7.6rem, 1fr)); gap: 0.4rem; }
+.st-tile { border: 1px solid var(--line); border-radius: 8px; padding: 0.4rem 0.5rem; display: flex; flex-direction: column; gap: 0.1rem; }
+.st-tile b { font-size: 1.15rem; color: var(--sea); }
+.st-tile span { font-size: 0.74rem; color: var(--muted, #667); line-height: 1.25; }
+.st-note { font-size: 0.74rem; margin: 0.5rem 0 0; }
+.st-periods { display: flex; flex-wrap: wrap; gap: 0.3rem; margin: 0.2rem 0 0.4rem; }
+.st-periods button { border: 1px solid var(--line); background: var(--white); color: var(--ink); border-radius: 999px; padding: 0.2rem 0.65rem; font-size: 0.8rem; cursor: pointer; }
+.st-periods button[aria-pressed="true"] { background: var(--sea); color: #fff; border-color: var(--sea); }
+.st-periods .st-copy { margin-left: auto; }
+.st-table-wrap { overflow-x: auto; }
+.st-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+.st-table th, .st-table td { padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+.st-table th:first-child, .st-table td:first-child { text-align: left; }
+.st-table tr[data-u] { cursor: pointer; }
+.st-table tr[data-u]:hover, .st-table tr.is-open { background: rgba(19,60,85,.06); }
+.st-table tr.st-idle td { color: #9aa3ab; }
+.st-table tr.st-detail td { text-align: left; white-space: normal; background: rgba(19,60,85,.03); }
+.st-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #c8cfd5; margin-right: 0.4rem; vertical-align: middle; }
+.st-dot.on { background: #2e9e5b; box-shadow: 0 0 0 2px rgba(46,158,91,.25); }

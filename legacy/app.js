@@ -54,6 +54,11 @@ function showApp(operator, userId) {
   } catch (e) {
     console.error(e);
   }
+  try {
+    StaffStats.init(db, operator.role === "admin");
+  } catch (e) {
+    console.error(e);
+  }
   Persons.init(db, operator).then(() => {
     if (!window.__exp) {
       Exporter.init();
@@ -249,6 +254,10 @@ async function logout(message) {
   }
   try {
     Doviday.stop();
+  } catch (e) {
+  }
+  try {
+    StaffStats.stop();
   } catch (e) {
   }
   await db.auth.signOut();

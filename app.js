@@ -51,6 +51,7 @@ function showApp(operator, userId) {
   erp.hidden = !erpUrl; // бачать усі співробітники
   if (!erp.hidden) erp.href = erpUrl;
   try { Doviday.init(db); } catch (e) { console.error(e); }   // «Доповіді ↗» — лише учасникам «Доповідей»
+  try { StaffStats.init(db, operator.role === 'admin'); } catch (e) { console.error(e); }   // «📊 Моя робота» + облік активного часу
   Persons.init(db, operator).then(() => {
     if (!window.__exp) {
       Exporter.init();
@@ -219,6 +220,7 @@ async function logout(message) {
   try { QuickLinks.stop(); } catch { /* ок */ }
   try { StaffCalendar.stop(); } catch { /* ок */ }
   try { Doviday.stop(); } catch { /* ок */ }
+  try { StaffStats.stop(); } catch { /* ок */ }
   await db.auth.signOut();
   showLogin(message);
 }

@@ -1,7 +1,7 @@
 // АВТОМАТИЧНО з stats.js (tools/build-legacy.mjs) — не редагувати вручну
 window.StaffStats = (() => {
   const $ = (id) => document.getElementById(id);
-  let db = null, isAdmin = false, wired = false, pingTimer = null, lastInput = Date.now(), period = "day", openUser = null;
+  let db = null, isAdmin = false, wired = false, pingTimer = null, stripTimer = null, myId = null, lastInput = Date.now(), period = "day", openUser = null;
   const IDLE = 3 * 60 * 1e3;
   const touch = () => {
     lastInput = Date.now();
@@ -57,6 +57,27 @@ window.StaffStats = (() => {
     const { data, error } = await db.rpc("staff_stats", { p_from: a.toISOString(), p_to: b.toISOString(), p_user: user || null });
     if (error) throw error;
     return data || [];
+  }
+  async function strip() {
+    var _a;
+    const el = $("my-strip");
+    if (!el || !db || document.hidden) return;
+    try {
+      if (!myId) myId = (_a = (await db.auth.getUser()).data.user) == null ? void 0 : _a.id;
+      const r = (await stats("day", myId)).find((x) => x.user_id === myId);
+      if (!r) return;
+      const part = (v, txt) => `<span class="ms-i"><b>${v}</b> ${txt}</span>`;
+      el.innerHTML = '<span class="ms-h">📊 Сьогодні:</span>' + [
+        part(hm(r.active_min), "в роботі"),
+        part(r.cases_changed | 0, "справ"),
+        part(r.changes | 0, "змін"),
+        part(r.calls | 0, "дзвінків"),
+        part(r.kids_sent | 0, "анкет"),
+        part(r.list_done | 0, "зі списків")
+      ].join('<span class="ms-sep">·</span>') + '<span class="ms-more">детальніше ›</span>';
+      el.hidden = false;
+    } catch (_) {
+    }
   }
   async function render() {
     var _a;
@@ -139,6 +160,11 @@ window.StaffStats = (() => {
       ping();
       pingTimer = setInterval(ping, 60 * 1e3);
     }
+    myId = null;
+    if (!stripTimer) {
+      setTimeout(strip, 1500);
+      stripTimer = setInterval(strip, 3 * 60 * 1e3);
+    }
     if (wired) return;
     wired = true;
     ["mousemove", "keydown", "click", "touchstart", "scroll", "input"].forEach((ev) => document.addEventListener(ev, touch, { passive: true, capture: true }));
@@ -146,7 +172,15 @@ window.StaffStats = (() => {
       if (!document.hidden) {
         touch();
         ping();
+        strip();
       }
+    });
+    const ms = $("my-strip");
+    if (ms) ms.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const p = $("stat-panel");
+      p.hidden = !p.hidden;
+      if (!p.hidden) render();
     });
     if (btn) btn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -155,7 +189,7 @@ window.StaffStats = (() => {
       if (!p.hidden) render();
     });
     document.addEventListener("click", (e) => {
-      if (!e.target.closest("#stat-panel") && !e.target.closest("#stat-btn")) $("stat-panel").hidden = true;
+      if (!e.target.closest("#stat-panel") && !e.target.closest("#stat-btn") && !e.target.closest("#my-strip")) $("stat-panel").hidden = true;
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") $("stat-panel").hidden = true;
@@ -164,10 +198,15 @@ window.StaffStats = (() => {
   function stop() {
     if (pingTimer) clearInterval(pingTimer);
     pingTimer = null;
+    if (stripTimer) clearInterval(stripTimer);
+    stripTimer = null;
+    myId = null;
+    const ms = $("my-strip");
+    if (ms) ms.hidden = true;
     const p = $("stat-panel");
     if (p) p.hidden = true;
     const b = $("stat-btn");
     if (b) b.hidden = true;
   }
-  return { init, stop, render };
+  return { init, stop, render, strip };
 })();

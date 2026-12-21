@@ -1589,7 +1589,7 @@ html[data-theme="night"] { filter: invert(1) hue-rotate(180deg) contrast(0.88); 
 html[data-theme="night"] img, html[data-theme="night"] video, html[data-theme="night"] canvas, html[data-theme="night"] iframe,
 html[data-theme="night"] picture, html[data-theme="night"] .leaflet-tile-pane, html[data-theme="night"] .no-invert { filter: invert(1) hue-rotate(180deg); }
 /* шапка сайту лишається «як удень» (вона й так темна) — повертаємо її назад; усередині неї картинки не чіпаємо */
-html[data-theme="night"] .topbar { filter: invert(1) hue-rotate(180deg) contrast(1.13); }
+html[data-theme="night"] .topbar, html[data-theme="night"] .my-strip { filter: invert(1) hue-rotate(180deg) contrast(1.13); }
 html[data-theme="night"] .topbar img, html[data-theme="night"] .topbar canvas { filter: none; }
 html[data-theme="night"] .fx-hat { filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
 .theme-panel { width: min(22rem, 94vw); }
@@ -1636,3 +1636,13 @@ html[data-theme="night"] .fx-hat { filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)
 /* банер «Вийшла нова версія» */
 .upd-banner { position: fixed; z-index: 60; left: 50%; bottom: 1rem; transform: translateX(-50%); background: #133c55; color: #fff; padding: 0.55rem 0.9rem; border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,.25); font-size: 0.9rem; display: flex; gap: 0.6rem; align-items: center; max-width: 94vw; }
 .upd-banner button { background: #f2b705; color: #133c55; border: 0; border-radius: 999px; padding: 0.25rem 0.8rem; font-weight: 700; cursor: pointer; }
+
+/* смужка «📊 Сьогодні» під меню */
+.my-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.45rem; width: 100%; margin: 0; padding: 0.35rem clamp(1rem, 4vw, 2.5rem); border: 0; border-top: 1px solid rgba(255,255,255,.12); border-radius: 0; background: #0f3348; color: #e8f0f5; font: inherit; font-size: 0.82rem; text-align: left; cursor: pointer; }
+.my-strip:hover { background: #164661; }
+.my-strip[hidden] { display: none; }
+.my-strip .ms-h { font-weight: 700; color: #fff; }
+.my-strip b { color: #f2d27a; }
+.my-strip .ms-sep { opacity: .45; }
+.my-strip .ms-more { margin-left: auto; opacity: .75; font-size: 0.78rem; }
+@media (max-width: 640px) { .my-strip { font-size: 0.76rem; padding: 0.25rem 0.5rem; } .my-strip .ms-more { display: none; } }

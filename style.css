@@ -1648,3 +1648,17 @@ html[data-theme="night"] .fx-hat { filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)
 .my-strip .ms-more { margin-left: auto; opacity: .75; font-size: 0.78rem; }
 @media (max-width: 640px) { .my-strip { font-size: 0.76rem; padding: 0.25rem 0.5rem; } .my-strip .ms-more { display: none; } }
 .st-warn { color: #d69e2e; cursor: help; }
+
+/* «Моя робота»: клікабельні плитки й розшифровка */
+button.st-tile { font: inherit; text-align: left; background: var(--white, #fff); cursor: pointer; }
+button.st-tile:hover { border-color: var(--sea); box-shadow: 0 2px 8px rgba(19,60,85,.12); }
+button.st-tile[aria-pressed="true"] { border-color: var(--sea); background: rgba(19,60,85,.07); }
+.st-drill { margin: 0.5rem 0 0.2rem; border: 1px solid var(--line); border-radius: 8px; padding: 0.45rem 0.6rem; background: var(--white, #fff); }
+.st-drill-h { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; font-size: 0.85rem; margin-bottom: 0.3rem; }
+.st-open-all { margin-left: auto; border: 1px solid var(--sea); background: var(--sea); color: #fff; border-radius: 999px; padding: 0.15rem 0.6rem; font-size: 0.78rem; cursor: pointer; }
+.st-drill-list { list-style: none; margin: 0; padding: 0; max-height: 15rem; overflow: auto; font-size: 0.84rem; }
+.st-drill-list li { display: flex; gap: 0.4rem; justify-content: space-between; padding: 0.2rem 0; border-bottom: 1px dashed var(--line); }
+.st-drill-list li:last-child { border-bottom: 0; }
+.st-drill-list a { color: var(--ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-drill-list a:hover { color: var(--sea); text-decoration: underline; }
+.st-drill-list .muted { white-space: nowrap; font-size: 0.78rem; }

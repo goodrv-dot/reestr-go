@@ -43,8 +43,42 @@ window.StaffStats = (() => {
     ['cases_created', '➕ Справ заведено'],
     ['list_done', '✅ Опрацьовано зі списків']
   ];
-  function tiles(r) {
-    return '<div class="st-tiles">' + TILES.map(([k, l, f]) => `<div class="st-tile"><b>${f ? f(r[k]) : (r[k] | 0)}</b><span>${l}</span></div>`).join('') + '</div>';
+  // плитки клікабельні: натиснули — під ними розшифровка (які справи / картки / години), клік по рядку відкриває справу чи картку
+  function tiles(r, p, user) {
+    return `<div class="st-tiles" data-p="${p}" data-u="${user || ''}">` + TILES.map(([k, l, f]) =>
+      `<button type="button" class="st-tile" data-m="${k}" title="Показати, з чого складається"><b>${f ? f(r[k]) : (r[k] | 0)}</b><span>${l}</span></button>`).join('') +
+      '</div><div class="st-drill" hidden></div>';
+  }
+  const DRILL_T = { active_min: 'Активний час по годинах', cases_changed: 'Справи, де були зміни', changes: 'Зміни по справах', cards_changed: 'Змінені картки',
+    calls: 'Справи з внесеними дзвінками', kids_sent: 'Надіслані анкети «Діти»', cases_created: 'Заведені справи', list_done: 'Опрацьовано зі списків' };
+  async function drill(btn) {
+    const wrap = btn.closest('.st-tiles'), box = wrap.nextElementSibling, m = btn.dataset.m;
+    if (btn.getAttribute('aria-pressed') === 'true') { btn.setAttribute('aria-pressed', 'false'); box.hidden = true; return; }
+    wrap.querySelectorAll('.st-tile').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+    box.hidden = false; box.innerHTML = '<p class="muted">Завантаження…</p>';
+    const [a, b] = range(wrap.dataset.p);
+    const { data, error } = await db.rpc('staff_stats_items', { p_from: a.toISOString(), p_to: b.toISOString(), p_user: wrap.dataset.u || null, p_metric: m });
+    if (error) { console.error(error); box.innerHTML = '<p class="muted">Не вдалося завантажити.</p>'; return; }
+    const rows = data || [];
+    if (!rows.length) { box.innerHTML = `<p class="muted">${DRILL_T[m]}: нічого за цей період.</p>`; return; }
+    const unit = m === 'active_min' ? ' хв' : m === 'calls' ? ' дзв.' : m === 'changes' || m === 'cases_changed' ? ' зм.' : '';
+    let h = `<div class="st-drill-h"><b>${DRILL_T[m]}</b> · ${rows.length}`;
+    const byMod = {};
+    rows.filter((x) => x.kind === 'case' && x.case_id).forEach((x) => { (byMod[x.module] = byMod[x.module] || []).push(x.case_id); });
+    Object.entries(byMod).forEach(([mod, ids]) => { h += ` <button type="button" class="st-open-all" data-mod="${esc(mod)}" data-ids="${ids.join(',')}">Відкрити ${ids.length} у Кабінеті (${esc(mod)})</button>`; });
+    h += '</div><ul class="st-drill-list">';
+    rows.forEach((x) => {
+      const when = x.last_at ? new Date(x.last_at).toLocaleString('uk-UA', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+      const n = unit && m !== 'active_min' && (x.n | 0) > 0 ? ` · ${x.n}${unit}` : m === 'active_min' ? ` · <b>${x.n} хв</b>` : '';
+      if (x.kind === 'hour') h += `<li class="st-hour">${esc(x.label)}${n}</li>`;
+      else h += `<li><a href="#" data-kind="${x.kind}" data-ref="${esc(x.ref)}">${x.kind === 'case' ? `<b>${esc(x.ref)}</b> ` : '🪪 '}${esc(x.label)}</a><span class="muted">${n}${when ? ' · ' + when : ''}</span></li>`;
+    });
+    box.innerHTML = h + '</ul>';
+  }
+  function openItem(kind, ref) {
+    $('stat-panel').hidden = true;
+    if (kind === 'case') { document.querySelector('.tab[data-tab="cabinet"]').click(); Cabinet.openByJournal(ref); }
+    else { document.querySelector('.tab[data-tab="registry"]').click(); Persons.openForm(ref); }
   }
 
   async function stats(p, user) {
@@ -84,7 +118,7 @@ window.StaffStats = (() => {
       const uid = (await db.auth.getUser()).data.user?.id;
       const [d, w] = await Promise.all([stats('day', uid), stats('week', uid)]);
       const me = (rows) => rows.find((r) => r.user_id === uid) || {};
-      let html = '<h2>📊 Моя робота</h2><h3>Сьогодні</h3>' + tiles(me(d)) + '<h3>Цей тиждень</h3>' + tiles(me(w));
+      let html = '<h2>📊 Моя робота</h2><h3>Сьогодні</h3>' + tiles(me(d), 'day', '') + '<h3>Цей тиждень</h3>' + tiles(me(w), 'week', '');
       try { const st = (await db.rpc('stats_start')).data; if (st && new Date(st) <= new Date()) html += `<p class="muted st-note">📌 Статистика рахується з ${new Date(st).toLocaleDateString('uk-UA')} — від цієї дати однаково для всіх.</p>`; } catch (_) { /* ок */ }
       html += '<p class="muted st-note">Рахується автоматично з історії справ і карток. Активний час — лише коли ви працюєте в програмі (після 3 хв бездіяльності не рахується). «Опрацьовано зі списків» — записи з ваших списків, у яких ви щось змінили після додавання.</p>';
       if (isAdmin) html += '<div id="st-team"></div>';
@@ -112,7 +146,7 @@ window.StaffStats = (() => {
       const idle = !(r.active_min | 0) && !(r.changes | 0) && !(r.cards_changed | 0);
       t += `<tr data-u="${r.user_id}" class="${idle ? 'st-idle' : ''}${openUser === r.user_id ? ' is-open' : ''}" title="Показати деталі"><td><span class="st-dot${online(r) ? ' on' : ''}" title="${online(r) ? 'Зараз у програмі' : r.last_seen ? 'Був(ла): ' + new Date(r.last_seen).toLocaleString('uk-UA') : 'Ще не було даних'}"></span>${esc(r.full_name)}${(r.changes | 0) > 0 && !(r.active_min | 0) ? ' <span class="st-warn" title="Є зміни, але немає даних про час — схоже, у людини стара версія програми (не натиснула «Оновити»)">⚠</span>' : ''}</td>` +
         cols.map(([k, , f]) => `<td>${f ? f(r[k]) : (r[k] | 0)}</td>`).join('') + '</tr>';
-      if (openUser === r.user_id) t += `<tr class="st-detail"><td colspan="${cols.length + 1}">${tiles(r)}<p class="muted">У списках усього: ${r.list_open | 0} · карток змінено: ${r.cards_changed | 0}</p></td></tr>`;
+      if (openUser === r.user_id) t += `<tr class="st-detail"><td colspan="${cols.length + 1}">${tiles(r, period, r.user_id)}<p class="muted">У списках усього: ${r.list_open | 0} · карток змінено: ${r.cards_changed | 0}</p></td></tr>`;
     });
     t += '</tbody></table></div><p class="muted st-note">Сірим — за період жодної дії. ⚠ — є зміни, але час не рахується (стара версія програми). Онлайн — зелена крапка (працював(ла) за останні 3 хв).</p>';
     box.querySelector('p').outerHTML = t;
@@ -137,6 +171,11 @@ window.StaffStats = (() => {
     ['mousemove', 'keydown', 'click', 'touchstart', 'scroll', 'input'].forEach((ev) => document.addEventListener(ev, touch, { passive: true, capture: true }));
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { touch(); ping(); strip(); } });
     const ms = $('my-strip'); if (ms) ms.addEventListener('click', (e) => { e.stopPropagation(); const p = $('stat-panel'); p.hidden = !p.hidden; if (!p.hidden) render(); });
+    $('stat-panel').addEventListener('click', (e) => {
+      const t = e.target.closest('.st-tile'); if (t) { e.stopPropagation(); drill(t); return; }
+      const a = e.target.closest('.st-drill-list a'); if (a) { e.preventDefault(); e.stopPropagation(); openItem(a.dataset.kind, a.dataset.ref); return; }
+      const o = e.target.closest('.st-open-all'); if (o) { e.stopPropagation(); $('stat-panel').hidden = true; Cabinet.openPreset(o.dataset.mod, o.dataset.ids.split(','), '📊 Моя робота: ' + o.closest('.st-drill').querySelector('b').textContent); }
+    });
     if (btn) btn.addEventListener('click', (e) => { e.stopPropagation(); const p = $('stat-panel'); p.hidden = !p.hidden; if (!p.hidden) render(); });
     document.addEventListener('click', (e) => { if (!e.target.closest('#stat-panel') && !e.target.closest('#stat-btn') && !e.target.closest('#my-strip')) $('stat-panel').hidden = true; });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('stat-panel').hidden = true; });

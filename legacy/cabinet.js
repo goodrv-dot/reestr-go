@@ -3478,7 +3478,7 @@ ${ex.name}
     overdue: ["Прострочено", "n-over"],
     today: ["На сьогодні", "n-now"],
     new: ["Нова справа у вашому осередку", "n-new"],
-    assigned: ["Вам призначено справу", "n-new"]
+    assigned: ["Вас призначено у справі (виконавець / відповідальна особа)", "n-new"]
   };
   let notes = [], bellWired = false;
   let badgeAt = 0, badgeTimer = null;
@@ -3761,7 +3761,7 @@ ${ex.name}
         b.className = "bell-item";
         b.innerHTML = "<b></b><span></span>";
         b.firstChild.textContent = x.fio;
-        b.lastChild.textContent = x.label ? `${x.label} · ${x.days < 0 ? `прострочено на ${-x.days} ${plural(-x.days, "день", "дні", "днів")}` : "сьогодні"}` : `справа ${x.journal_id}`;
+        b.lastChild.textContent = k === "assigned" ? `справа ${x.journal_id}${x.label ? " · " + x.label : ""}` : x.label ? `${x.label} · ${x.days < 0 ? `прострочено на ${-x.days} ${plural(-x.days, "день", "дні", "днів")}` : "сьогодні"}` : `справа ${x.journal_id}`;
         li.appendChild(b);
         tabLink(b, caseHref(x.journal_id), () => {
           p.hidden = true;

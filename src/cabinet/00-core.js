@@ -99,6 +99,23 @@ window.Cabinet = (() => {
     // раз на 5 хв — лише коли вкладка на екрані й людина працює (менше запитів і логів); повернулись — одразу оновлюємо
     setInterval(() => { if (!idleNow()) auto(); }, 5 * 60 * 1000);
     document.addEventListener('visibilitychange', auto);
+    // Enter — перехід до наступного поля (як Tab), щоб не тягнутися до мишки. У багаторядкових полях новий рядок — Shift+Enter.
+    // У формі «Нова справа» з останнього поля Enter переводить на «Створити справу» (ще раз Enter — створити).
+    const enterNext = (root, sel) => root.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey || e.isComposing) return;
+      const el = e.target;
+      if (!el.matches || !el.matches(sel) || el.matches('[type=checkbox],[type=radio],[type=file],button')) return;
+      const all = [...root.querySelectorAll(sel)].filter((x) => !x.disabled && !x.readOnly && x.offsetParent !== null && !x.matches('[type=checkbox],[type=radio],[type=file]'));
+      const i = all.indexOf(el); if (i < 0) return;
+      const go = () => {
+        const nx = all[i + 1] || root.querySelector('button[type=submit]');
+        if (nx) { nx.focus(); if (nx.select && /^(text|tel|url|search)$/.test(nx.type || '')) nx.select(); } else el.blur();
+      };
+      if (el.hasAttribute('list')) { setTimeout(go, 0); return; }   // підказка зі списку має встигнути підставитись
+      e.preventDefault(); go();
+    });
+    enterNext($('cab-case'), '.stage input, .stage select, .stage textarea');
+    enterNext($('cab-new'), 'input, select');
     $('cab-case').addEventListener('focusout', () => {
       if (stagesPending) setTimeout(() => { if (stagesPending && !editingInCase()) renderStages(); }, 0);
     });

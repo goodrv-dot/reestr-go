@@ -153,7 +153,8 @@
   }
 
   async function savePerson(key, val, type, el) {
-    const c = current, p = c.person; let v = val || null;
+    const c = current || shownCase; if (!c) return;   // поле зберігається після закриття справи — пишемо в ту справу, чиї поля були на екрані
+    const p = c.person; let v = val || null;
     if (type === 'phone') { v = phoneOf(el); if (v === undefined) return; }
     if (type === 'unit' || type === 'region') v = val ? Number(val) : null;
     if (['last_name', 'first_name', 'patronymic'].includes(key) && v && badName(v)) { el.value = p[key] || ''; return; }

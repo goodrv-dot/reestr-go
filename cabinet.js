@@ -18,6 +18,7 @@ window.Cabinet = (() => {
   const MARK_COLORS = ['#d64545', '#e8912d', '#e3c13b', '#3f9a5a', '#3b7dd8'];
   const MARK_NAMES = ['червона', 'помаранчева', 'жовта', 'зелена', 'синя'];
   let current = null;           // відкрита справа
+  let shownCase = null;         // справа, чиї поля зараз намальовані (поле може зберегтися вже після закриття — тоді пишемо саме в неї)
   let preset = null;            // вибірка з дашборда: {ids:Set, label}
   let quick = '';               // mine | overdue | problem | fresh | nocell
   let seen = new Map();         // case_id → коли я відкривав справу
@@ -1205,7 +1206,8 @@ window.Cabinet = (() => {
   }
 
   function sectionFields(sec) {
-    const c = current, p = c.person; const { units, regions } = Persons.ctx();
+    const c = current || shownCase; if (!c) return [];
+    const p = c.person; const { units, regions } = Persons.ctx();
     const out = [];
     ((PERSON_FIELDS[module] || {})[sec] || []).forEach(([key, label, type]) => {
       const kind = type === 'code' ? 'list' : type === 'date' ? 'date' : type === 'unit' || type === 'region' ? 'map' : type === 'phone' ? 'phone' : key === 'comment' || key === 'burial_place' ? 'text' : 'line';
@@ -1269,7 +1271,8 @@ window.Cabinet = (() => {
   }
   function renderStages() {
     stagesPending = false;
-    const c = current;
+    if (!current) return;   // справу вже закрили, поки чекали — малювати нічого
+    const c = current; shownCase = c;
     const secs = SECTIONS[module].filter(([k]) => k === 'family' || k === 'awards' || sectionFields(k).length);
     if (tab !== 'all' && !secs.some(([k]) => k === tab)) tab = 'all';
     const tabs = $('case-tabs'); tabs.innerHTML = '';
@@ -1669,7 +1672,8 @@ window.Cabinet = (() => {
   }
 
   async function savePerson(key, val, type, el) {
-    const c = current, p = c.person; let v = val || null;
+    const c = current || shownCase; if (!c) return;   // поле зберігається після закриття справи — пишемо в ту справу, чиї поля були на екрані
+    const p = c.person; let v = val || null;
     if (type === 'phone') { v = phoneOf(el); if (v === undefined) return; }
     if (type === 'unit' || type === 'region') v = val ? Number(val) : null;
     if (['last_name', 'first_name', 'patronymic'].includes(key) && v && badName(v)) { el.value = p[key] || ''; return; }
@@ -1988,7 +1992,7 @@ window.Cabinet = (() => {
   }
 
   async function saveValue(key, value) {
-    const c = current;
+    const c = current || shownCase; if (!c) return;   // так само: зберегти в справу, чиє поле редагували
     const { error } = await db.from('case_values')
       .upsert({ case_id: c.id, stage_key: key, value: value || null, source: 'app', updated_by: me, updated_at: new Date().toISOString() },
         { onConflict: 'case_id,stage_key' });

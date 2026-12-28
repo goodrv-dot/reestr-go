@@ -72,7 +72,7 @@
   }
 
   async function saveValue(key, value) {
-    const c = current;
+    const c = current || shownCase; if (!c) return;   // так само: зберегти в справу, чиє поле редагували
     const { error } = await db.from('case_values')
       .upsert({ case_id: c.id, stage_key: key, value: value || null, source: 'app', updated_by: me, updated_at: new Date().toISOString() },
         { onConflict: 'case_id,stage_key' });

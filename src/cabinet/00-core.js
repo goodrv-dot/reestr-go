@@ -19,6 +19,7 @@ window.Cabinet = (() => {
   const MARK_COLORS = ['#d64545', '#e8912d', '#e3c13b', '#3f9a5a', '#3b7dd8'];
   const MARK_NAMES = ['червона', 'помаранчева', 'жовта', 'зелена', 'синя'];
   let current = null;           // відкрита справа
+  let shownCase = null;         // справа, чиї поля зараз намальовані (поле може зберегтися вже після закриття — тоді пишемо саме в неї)
   let preset = null;            // вибірка з дашборда: {ids:Set, label}
   let quick = '';               // mine | overdue | problem | fresh | nocell
   let seen = new Map();         // case_id → коли я відкривав справу

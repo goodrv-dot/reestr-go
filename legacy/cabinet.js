@@ -23,6 +23,7 @@ window.Cabinet = (() => {
   const MARK_COLORS = ["#d64545", "#e8912d", "#e3c13b", "#3f9a5a", "#3b7dd8"];
   const MARK_NAMES = ["червона", "помаранчева", "жовта", "зелена", "синя"];
   let current = null;
+  let shownCase = null;
   let preset = null;
   let quick = "";
   let seen = /* @__PURE__ */ new Map();
@@ -1804,7 +1805,9 @@ window.Cabinet = (() => {
     return wrap;
   }
   function sectionFields(sec) {
-    const c = current, p = c.person;
+    const c = current || shownCase;
+    if (!c) return [];
+    const p = c.person;
     const { units, regions } = Persons.ctx();
     const out = [];
     ((PERSON_FIELDS[module] || {})[sec] || []).forEach(([key, label, type]) => {
@@ -1928,7 +1931,9 @@ window.Cabinet = (() => {
   }
   function renderStages() {
     stagesPending = false;
+    if (!current) return;
     const c = current;
+    shownCase = c;
     const secs = SECTIONS[module].filter(([k]) => k === "family" || k === "awards" || sectionFields(k).length);
     if (tab !== "all" && !secs.some(([k]) => k === tab)) tab = "all";
     const tabs = $("case-tabs");
@@ -2590,7 +2595,9 @@ ${ex.name}
     }
   }
   async function savePerson(key, val, type, el) {
-    const c = current, p = c.person;
+    const c = current || shownCase;
+    if (!c) return;
+    const p = c.person;
     let v = val || null;
     if (type === "phone") {
       v = phoneOf(el);
@@ -3068,7 +3075,8 @@ ${ex.name}
     openCase(data);
   }
   async function saveValue(key, value) {
-    const c = current;
+    const c = current || shownCase;
+    if (!c) return;
     const { error } = await db.from("case_values").upsert(
       { case_id: c.id, stage_key: key, value: value || null, source: "app", updated_by: me, updated_at: (/* @__PURE__ */ new Date()).toISOString() },
       { onConflict: "case_id,stage_key" }

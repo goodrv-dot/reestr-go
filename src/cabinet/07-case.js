@@ -274,7 +274,8 @@
   }
 
   function sectionFields(sec) {
-    const c = current, p = c.person; const { units, regions } = Persons.ctx();
+    const c = current || shownCase; if (!c) return [];
+    const p = c.person; const { units, regions } = Persons.ctx();
     const out = [];
     ((PERSON_FIELDS[module] || {})[sec] || []).forEach(([key, label, type]) => {
       const kind = type === 'code' ? 'list' : type === 'date' ? 'date' : type === 'unit' || type === 'region' ? 'map' : type === 'phone' ? 'phone' : key === 'comment' || key === 'burial_place' ? 'text' : 'line';
@@ -338,7 +339,8 @@
   }
   function renderStages() {
     stagesPending = false;
-    const c = current;
+    if (!current) return;   // справу вже закрили, поки чекали — малювати нічого
+    const c = current; shownCase = c;
     const secs = SECTIONS[module].filter(([k]) => k === 'family' || k === 'awards' || sectionFields(k).length);
     if (tab !== 'all' && !secs.some(([k]) => k === tab)) tab = 'all';
     const tabs = $('case-tabs'); tabs.innerHTML = '';

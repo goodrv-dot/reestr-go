@@ -187,6 +187,12 @@ window.Kids = (() => {
     f.full_name.value = isNew ? '' : (r.full_name || ''); f.birth_date.value = isNew ? '' : (r.birth_date || '');
     f.sex.value = isNew ? '' : (r.sex || ''); f.rep_relation.value = isNew ? (r.rep_relation || '') : (r.rep_relation || '');
     f.special_needs.value = isNew ? '' : (r.special_needs || '');
+    { // папка з документами: підтягуємо окремо (у таблиці вкладки її немає)
+      const df = f.docs_folder, op = $('kids-docs-open');
+      const sync = () => { const v = df.value.trim(); const ok = /^https?:\/\/\S+$/i.test(v); op.hidden = !ok; if (ok) op.href = v; };
+      df.value = ''; sync(); df.oninput = sync;
+      if (!isNew && r.id) db.from('children').select('docs_folder').eq('id', r.id).maybeSingle().then(({ data }) => { if (data && f.docs_folder === df) { df.value = data.docs_folder || ''; sync(); } });
+    }
     const ib = $('kids-int'); ib.innerHTML = '';
     OPT.child_interests.forEach((x) => { const l = document.createElement('label'); l.className = 'check'; l.innerHTML = '<input type="checkbox" name="int"> <span></span>'; l.firstChild.value = x; l.firstChild.checked = !isNew && (r.interests || []).includes(x); l.lastChild.textContent = x; ib.appendChild(l); });
     f.part_status.value = isNew ? 'Звичайний' : (r.part_status || 'Звичайний'); f.part_reason.value = isNew ? '' : (r.part_reason || ''); f.part_until.value = isNew ? '' : (r.part_until || '');
@@ -200,7 +206,7 @@ window.Kids = (() => {
     f.onsubmit = async (e) => {
       e.preventDefault();
       const sb = f.querySelector('button[type=submit]'); if (sb.disabled) return; sb.disabled = true;
-      const p = { full_name: f.full_name.value, birth_date: f.birth_date.value, sex: f.sex.value, rep_relation: f.rep_relation.value, special_needs: f.special_needs.value,
+      const p = { full_name: f.full_name.value, birth_date: f.birth_date.value, sex: f.sex.value, rep_relation: f.rep_relation.value, special_needs: f.special_needs.value, docs_folder: f.docs_folder.value.trim(),
         interests: [...ib.querySelectorAll('input:checked')].map((i) => i.value) };
       if (isAdmin) Object.assign(p, { part_status: f.part_status.value, part_reason: f.part_reason.value, part_until: f.part_until.value });
       if (!p.full_name.trim()) { toast('Вкажіть ПІБ дитини'); sb.disabled = false; return; }

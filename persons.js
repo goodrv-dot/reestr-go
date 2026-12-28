@@ -367,12 +367,19 @@ window.Persons = (() => {
           <input id="c${n}-pr" data-k="part_reason" list="part-reasons" placeholder="Напр., навчається на денній формі"></div>
         <div class="field part-extra part-exc"><label for="c${n}-pu">Виняток до (необов’язково)</label>
           <input id="c${n}-pu" type="date" data-k="part_until"></div>
+        <div class="field field-span"><label for="c${n}-df">Папка з документами (Google Диск)</label>
+          <span class="link-field"><input id="c${n}-df" type="url" inputmode="url" data-k="docs_folder" placeholder="https://drive.google.com/…"><a class="link-open" target="_blank" rel="noopener" hidden>Відкрити ↗</a></span></div>
       </div>
       <p class="sublabel">Інтереси дитини</p>
       <div class="checks checks-grid child-interests"></div>
       <button type="button" class="btn-link btn-remove">Прибрати</button>`;
     row.querySelector('[data-k="birth_date"]').value = c.birth_date || '';
     row.querySelector('[data-k="full_name"]').value = c.full_name || '';
+    { // папка з документами дитини: «Відкрити ↗» — лише для звичайного посилання http(s)
+      const df = row.querySelector('[data-k="docs_folder"]'), op = df.nextElementSibling;
+      const sync = () => { const v = df.value.trim(); const ok = /^https?:\/\/\S+$/i.test(v); op.hidden = !ok; if (ok) op.href = v; };
+      df.value = c.docs_folder || ''; sync(); df.addEventListener('input', sync);
+    }
     // Статус участі: «Виняток» (допомога після 18) / «Не включати» — ставить лише адміністратор
     const ps = row.querySelector('[data-k="part_status"]');
     ps.value = c.part_status || 'Звичайний';
@@ -1129,7 +1136,7 @@ window.Persons = (() => {
     touchpoint: 'Точка дотику', name_check: 'ПІБ неповне', burial_date: 'Дата поховання', callsign: 'Позивний', burial_place: 'Місце поховання',
     katottg_code: 'Код населеного пункту', burial_katottg: 'Код місця поховання', burial_lat: 'Поховання: широта', burial_lon: 'Поховання: довгота',
     full_name: 'ПІБ', interests: 'Інтереси', special_needs: 'Особливі потреби', rep_relation: 'Ким доводиться', part_status: 'Статус участі', part_reason: 'Причина винятку',
-    part_by: 'Погодив(ла)', part_until: 'Виняток до', related_full_name: 'ПІБ військового', related_birth_date: 'Дата народження військового', relation_degree: 'Спорідненість',
+    part_by: 'Погодив(ла)', part_until: 'Виняток до', docs_folder: 'Папка з документами', related_full_name: 'ПІБ військового', related_birth_date: 'Дата народження військового', relation_degree: 'Спорідненість',
     related_status: 'Статус військового', related_mp: 'Військовий МП', related_unit_id: 'Підрозділ', related_unit_other: 'Підрозділ (інше)', related_death_date: 'Дата загибелі',
     related_callsign: 'Позивний військового', related_unit_code: 'В/ч військового', related_burial_date: 'Дата поховання', related_burial_place: 'Місце поховання',
     related_person_id: 'Привʼязка до справи', source: 'Джерело', source_ref: 'Посилання на джерело', created_by: 'Хто створив', is_extra: 'Звʼязана картка', journal: 'Журнал',
@@ -1445,6 +1452,7 @@ window.Persons = (() => {
         rep_relation: row.querySelector('[data-k="rep_relation"]').value || null,
         special_needs: row.querySelector('[data-k="special_needs"]').value.trim() || null,
         interests: [...row.querySelectorAll('.child-interests input:checked')].map((cb) => cb.value),
+        docs_folder: (() => { const v = row.querySelector('[data-k="docs_folder"]').value.trim(); return /^https?:\/\/\S+$/i.test(v) ? v : null; })(),
         ...(() => {
           const st = row.querySelector('[data-k="part_status"]').value || 'Звичайний';
           if (st === 'Звичайний') return { part_status: st, part_reason: null, part_by: null, part_until: null };

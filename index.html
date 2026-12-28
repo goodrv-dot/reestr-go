@@ -19,7 +19,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=1798465998">
+  <link rel="stylesheet" href="style.css?v=1798466715">
 </head>
 <body>
 
@@ -682,6 +682,7 @@
           </div>
           <fieldset class="kids-int-wrap"><legend>Інтереси</legend><div id="kids-int" class="kids-int"></div></fieldset>
           <label>Особливі потреби<textarea name="special_needs" rows="2"></textarea></label>
+          <label>Папка з документами (Google Диск)<span class="link-field"><input name="docs_folder" type="url" inputmode="url" placeholder="https://drive.google.com/…"><a id="kids-docs-open" class="link-open" target="_blank" rel="noopener" hidden>Відкрити ↗</a></span></label>
           <fieldset id="kids-part-wrap" class="kids-grid"><legend>Статус участі</legend>
             <label>Статус<select name="part_status"><option>Звичайний</option><option value="Виняток">⭐ Виняток — допомога після 18</option><option value="Не включати">⛔ Не включати</option></select></label>
             <label>Причина<input name="part_reason" list="part-reasons"></label>
@@ -927,7 +928,7 @@
         <ul>
           <li><b>Військовий статус</b> — статус самої людини. Для родичів зазвичай «Не застосовується».</li>
           <li><b>Пов’язані військові особи</b> — чоловік, син, брат тощо, які служать, загинули, у полоні чи зникли безвісти. Від цього блоку залежать категорії родини. Для загиблих вказуйте <b>дату загибелі</b>.</li>
-          <li><b>Діти</b> — дата народження обов’язкова: вік рахується сам і завжди актуальний. Вказуйте інтереси дитини — за ними роблять тематичні розсилки (табори, спорт). Поле <b>«Ким доводиться представник»</b> (мати, батько, баба, дід, опікун…) з анкети заповнюється само.</li>
+          <li><b>Діти</b> — дата народження обов’язкова: вік рахується сам і завжди актуальний. Вказуйте інтереси дитини — за ними роблять тематичні розсилки (табори, спорт). Поле <b>«Ким доводиться представник»</b> (мати, батько, баба, дід, опікун…) з анкети заповнюється само. <b>«Папка з документами (Google Диск)»</b> — посилання на папку з документами дитини; поруч — «Відкрити ↗».</li>
           <li><b>Вік ніколи не вписується числом</b> — лише дата народження. Для загиблих вік рахується на момент загибелі.</li>
           <li><b>Програми ГО</b> — у яких програмах бере участь людина (200, 300, Діти МП). За ними можна фільтрувати.</li>
         </ul>
@@ -1854,6 +1855,6 @@
   </dialog>
   <div id="print-area" class="print-area" aria-hidden="true"></div>
   <!-- скрипти підключає boot.js: сучасні — для нових браузерів, legacy/ — для старіших iPhone (див. tools/build-legacy.mjs) -->
-  <script src="boot.js?v=1798465998"></script>
+  <script src="boot.js?v=1798466715"></script>
 </body>
 </html>

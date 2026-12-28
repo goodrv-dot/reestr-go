@@ -280,6 +280,24 @@ window.Kids = /* @__PURE__ */ (() => {
     f.sex.value = isNew ? "" : r.sex || "";
     f.rep_relation.value = isNew ? r.rep_relation || "" : r.rep_relation || "";
     f.special_needs.value = isNew ? "" : r.special_needs || "";
+    {
+      const df = f.docs_folder, op = $("kids-docs-open");
+      const sync = () => {
+        const v = df.value.trim();
+        const ok = /^https?:\/\/\S+$/i.test(v);
+        op.hidden = !ok;
+        if (ok) op.href = v;
+      };
+      df.value = "";
+      sync();
+      df.oninput = sync;
+      if (!isNew && r.id) db.from("children").select("docs_folder").eq("id", r.id).maybeSingle().then(({ data }) => {
+        if (data && f.docs_folder === df) {
+          df.value = data.docs_folder || "";
+          sync();
+        }
+      });
+    }
     const ib = $("kids-int");
     ib.innerHTML = "";
     OPT.child_interests.forEach((x) => {
@@ -319,6 +337,7 @@ window.Kids = /* @__PURE__ */ (() => {
         sex: f.sex.value,
         rep_relation: f.rep_relation.value,
         special_needs: f.special_needs.value,
+        docs_folder: f.docs_folder.value.trim(),
         interests: [...ib.querySelectorAll("input:checked")].map((i) => i.value)
       };
       if (isAdmin) Object.assign(p, { part_status: f.part_status.value, part_reason: f.part_reason.value, part_until: f.part_until.value });

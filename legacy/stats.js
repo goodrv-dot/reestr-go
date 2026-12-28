@@ -21,6 +21,11 @@ window.StaffStats = (() => {
     }
     a.setHours(0, 0, 0, 0);
     if (p === "day") return [a, now, "Сьогодні"];
+    if (p === "yday") {
+      const b = new Date(a);
+      a.setDate(a.getDate() - 1);
+      return [a, b, "Вчора"];
+    }
     const wd = (a.getDay() + 6) % 7;
     a.setDate(a.getDate() - wd);
     if (p === "week") return [a, now, "Цей тиждень"];
@@ -172,7 +177,7 @@ window.StaffStats = (() => {
   async function renderTeam() {
     const box = $("st-team");
     if (!box) return;
-    const P = [["hour", "Година"], ["day", "День"], ["week", "Тиждень"], ["month", "Місяць"], ["prev", "Мин. тиждень"]];
+    const P = [["hour", "Година"], ["day", "День"], ["yday", "Вчора"], ["week", "Тиждень"], ["month", "Місяць"], ["prev", "Мин. тиждень"]];
     const [, , title] = range(period);
     box.innerHTML = '<h3>👥 Команда</h3><div class="st-periods">' + P.map(([k, l]) => `<button type="button" data-p="${k}" aria-pressed="${k === period}">${l}</button>`).join("") + '<button type="button" class="st-copy" title="Скопіювати звіт для керівника">📋 Скопіювати звіт</button></div><p class="muted">Завантаження…</p>';
     box.querySelectorAll("[data-p]").forEach((b) => {

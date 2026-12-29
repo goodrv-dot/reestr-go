@@ -90,7 +90,10 @@
     tab = 'all';
     const c = current, p = c.person;
     keep('cab_case', c.journal_id);           // після F5 відкриємо цю ж справу
-    if (isNew(c) || !seen.has(c.id)) { const at = new Date().toISOString(); seen.set(c.id, at); db.from('case_seen').upsert({ case_id: c.id, user_id: me, seen_at: at }, { onConflict: 'user_id,case_id' }).then(() => badge()); }
+    { // позначка «переглянуто» — при КОЖНОМУ відкритті (не частіше разу на 5 хв): так сповіщення «Вас призначено» зникає, щойно справу відкрили
+      const was = seen.get(c.id), now = Date.now();
+      if (isNew(c) || !was || now - new Date(was).getTime() > 5 * 60 * 1000) { const at = new Date().toISOString(); seen.set(c.id, at); db.from('case_seen').upsert({ case_id: c.id, user_id: me, seen_at: at }, { onConflict: 'user_id,case_id' }).then(() => badge()); }
+    }
     $('case-link').onclick = () => copyLink(`?case=${encodeURIComponent(c.journal_id)}`, `Посилання на справу ${c.journal_id} скопійовано`);
     { const b = $('case-open-person'); if (b.tagName === 'A') { b.href = personHref(p.id); } else tabLink(b, personHref(p.id), () => openPerson(current.person.id)); }
 

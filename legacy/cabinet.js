@@ -1556,10 +1556,13 @@ window.Cabinet = (() => {
     tab = "all";
     const c = current, p = c.person;
     keep("cab_case", c.journal_id);
-    if (isNew(c) || !seen.has(c.id)) {
-      const at = (/* @__PURE__ */ new Date()).toISOString();
-      seen.set(c.id, at);
-      db.from("case_seen").upsert({ case_id: c.id, user_id: me, seen_at: at }, { onConflict: "user_id,case_id" }).then(() => badge());
+    {
+      const was = seen.get(c.id), now = Date.now();
+      if (isNew(c) || !was || now - new Date(was).getTime() > 5 * 60 * 1e3) {
+        const at = (/* @__PURE__ */ new Date()).toISOString();
+        seen.set(c.id, at);
+        db.from("case_seen").upsert({ case_id: c.id, user_id: me, seen_at: at }, { onConflict: "user_id,case_id" }).then(() => badge());
+      }
     }
     $("case-link").onclick = () => copyLink(`?case=${encodeURIComponent(c.journal_id)}`, `Посилання на справу ${c.journal_id} скопійовано`);
     {

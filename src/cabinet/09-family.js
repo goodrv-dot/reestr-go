@@ -99,8 +99,21 @@
     return wrap;
   }
 
-  async function updPerson(id, patch) {
-    const { error } = await db.from('persons').update(patch).eq('id', id);
+  async function updPerson(id, patch, base, force) {
+    // одне поле — через чергу (без зв’язку не губиться) і з перевіркою чужих змін; кілька полів разом — як раніше
+    const keys = Object.keys(patch);
+    let error;
+    if (keys.length === 1 && base !== undefined) {
+      const k = keys[0];
+      const res = await Outbox.send('pf', id + '|' + k, { p_id: id, p_key: k, p_value: patch[k] ?? null, p_base: base ?? null, p_force: !!force }, { field: k });
+      if (res.offline) return true;
+      if (res.data && res.data.conflict) {
+        const theirs = res.data.value == null ? '(порожньо)' : `«${res.data.value}»`;
+        if (confirm(`⚠ Поле картки тим часом змінив(ла) ${res.data.by} на ${theirs}.\n\nОК — залишити ВАШЕ значення.\nСкасувати — взяти їхнє.`)) return updPerson(id, patch, base, true);
+        return { theirs: res.data.value };
+      }
+      error = res.error;
+    } else ({ error } = await db.from('persons').update(patch).eq('id', id));
     if (error) {
       console.error(error);
       if (error.code === '23505' && patch.phone) {
@@ -162,8 +175,11 @@
     if (key === 'patronymic' && v) v = nm(v);
     const dd = key === 'death_date' ? v : p.death_date, bd = key === 'burial_date' ? v : p.burial_date;
     if ((key === 'burial_date' || key === 'death_date') && dd && bd && bd < dd) { Persons.toast('Дата поховання раніше дати загибелі — перевірте'); el.value = p[key] || ''; return; }
-    if (!(await updPerson(p.id, { [key]: v }))) { refreshStages(); return; }
+    const r = await updPerson(p.id, { [key]: v }, p[key] ?? null);
+    if (!r) { refreshStages(); return; }
+    if (r.theirs !== undefined) { p[key] = r.theirs; renderHead(); refreshStages(); return; }   // взяли чуже значення
     p[key] = v;
+    if (!navigator.onLine) { renderHead(); return; }
     if (key === 'burial_place') {   // населений пункт для карти визначає база — беремо результат
       const { data: bk } = await db.from('persons').select('burial_katottg').eq('id', p.id).maybeSingle();
       p.burial_katottg = bk ? bk.burial_katottg : null;

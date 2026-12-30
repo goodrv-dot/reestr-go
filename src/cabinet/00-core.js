@@ -115,6 +115,20 @@ window.Cabinet = (() => {
       e.preventDefault(); go();
     });
     enterNext($('cab-case'), '.stage input, .stage select, .stage textarea');
+    // черга збереження: як надсилати поля справи / картки, коли зв’язок повернеться
+    const withSig = (q, s) => (s && q.abortSignal ? q.abortSignal(s) : q);
+    Outbox.register('cv', { run: (a, s) => withSig(db.rpc('case_value_set', a), s) });
+    Outbox.register('pf', { run: (a, s) => withSig(db.rpc('person_field_set', a), s) });
+    Outbox.register('case', { run: (a, s) => withSig(db.from('cases').update(a.patch).eq('id', a.id), s) });
+    Outbox.on((it, what, data) => {
+      if (it.kind === 'cv') {
+        const c = cases.find((x) => x.id === it.args.p_case);
+        if (what === 'sent' && c) { c.base = c.base || {}; c.base[it.args.p_key] = it.args.p_value; }
+        if (what === 'conflict') Persons.toast(`⚠ Справа ${(it.meta && it.meta.title) || ''}: поле «${(it.meta && it.meta.field) || it.args.p_key}» тим часом змінив(ла) ${data.by} — вашу зміну без зв’язку НЕ надіслано. Відкрийте справу, щоб вирішити.`);
+        if (c && current === c) showCasePending(c);
+      }
+      if (it.kind === 'pf' && what === 'conflict') Persons.toast(`⚠ Поле картки тим часом змінив(ла) ${data.by} — вашу зміну без зв’язку НЕ надіслано. Відкрийте справу, щоб вирішити.`);
+    });
     enterNext($('cab-new'), 'input, select');
     $('cab-case').addEventListener('focusout', () => {
       if (stagesPending) setTimeout(() => { if (stagesPending && !editingInCase()) renderStages(); }, 0);

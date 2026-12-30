@@ -114,6 +114,20 @@ window.Cabinet = (() => {
       e.preventDefault(); go();
     });
     enterNext($('cab-case'), '.stage input, .stage select, .stage textarea');
+    // черга збереження: як надсилати поля справи / картки, коли зв’язок повернеться
+    const withSig = (q, s) => (s && q.abortSignal ? q.abortSignal(s) : q);
+    Outbox.register('cv', { run: (a, s) => withSig(db.rpc('case_value_set', a), s) });
+    Outbox.register('pf', { run: (a, s) => withSig(db.rpc('person_field_set', a), s) });
+    Outbox.register('case', { run: (a, s) => withSig(db.from('cases').update(a.patch).eq('id', a.id), s) });
+    Outbox.on((it, what, data) => {
+      if (it.kind === 'cv') {
+        const c = cases.find((x) => x.id === it.args.p_case);
+        if (what === 'sent' && c) { c.base = c.base || {}; c.base[it.args.p_key] = it.args.p_value; }
+        if (what === 'conflict') Persons.toast(`⚠ Справа ${(it.meta && it.meta.title) || ''}: поле «${(it.meta && it.meta.field) || it.args.p_key}» тим часом змінив(ла) ${data.by} — вашу зміну без зв’язку НЕ надіслано. Відкрийте справу, щоб вирішити.`);
+        if (c && current === c) showCasePending(c);
+      }
+      if (it.kind === 'pf' && what === 'conflict') Persons.toast(`⚠ Поле картки тим часом змінив(ла) ${data.by} — вашу зміну без зв’язку НЕ надіслано. Відкрийте справу, щоб вирішити.`);
+    });
     enterNext($('cab-new'), 'input, select');
     $('cab-case').addEventListener('focusout', () => {
       if (stagesPending) setTimeout(() => { if (stagesPending && !editingInCase()) renderStages(); }, 0);
@@ -147,6 +161,9 @@ window.Cabinet = (() => {
   }
   function prep(c, kin) {
     c.vals = Object.fromEntries((c.case_values || []).map((v) => [v.stage_key, v.value]));
+    c.base = { ...c.vals };   // що було в базі (для перевірки «хтось змінив, поки ви редагували»)
+    // зміни, ще не надіслані (не було зв’язку), — показуємо як є, щоб оновлення списку їх не «стерло»
+    if (window.Outbox) Outbox.items('cv').forEach((x) => { if (x.args.p_case === c.id && !x.conflict) c.vals[x.args.p_key] = x.args.p_value || null; });
     c.kin = kin.get(c.person_id) || [];
     c.next = nextAction(c);
   }
@@ -1077,6 +1094,7 @@ window.Cabinet = (() => {
     $('case-notes').innerHTML = ''; $('case-history').innerHTML = '<li class="muted">Завантаження…</li>'; $('case-history').dataset.case = c.id;
     safe('renderHead', renderHead);
     safe('renderStages', renderStages);
+    safe('casePending', () => showCasePending(c));   // конфлікти змін, зроблених без зв’язку
     loadHistory();
   }
 
@@ -1641,8 +1659,21 @@ window.Cabinet = (() => {
     return wrap;
   }
 
-  async function updPerson(id, patch) {
-    const { error } = await db.from('persons').update(patch).eq('id', id);
+  async function updPerson(id, patch, base, force) {
+    // одне поле — через чергу (без зв’язку не губиться) і з перевіркою чужих змін; кілька полів разом — як раніше
+    const keys = Object.keys(patch);
+    let error;
+    if (keys.length === 1 && base !== undefined) {
+      const k = keys[0];
+      const res = await Outbox.send('pf', id + '|' + k, { p_id: id, p_key: k, p_value: patch[k] ?? null, p_base: base ?? null, p_force: !!force }, { field: k });
+      if (res.offline) return true;
+      if (res.data && res.data.conflict) {
+        const theirs = res.data.value == null ? '(порожньо)' : `«${res.data.value}»`;
+        if (confirm(`⚠ Поле картки тим часом змінив(ла) ${res.data.by} на ${theirs}.\n\nОК — залишити ВАШЕ значення.\nСкасувати — взяти їхнє.`)) return updPerson(id, patch, base, true);
+        return { theirs: res.data.value };
+      }
+      error = res.error;
+    } else ({ error } = await db.from('persons').update(patch).eq('id', id));
     if (error) {
       console.error(error);
       if (error.code === '23505' && patch.phone) {
@@ -1704,8 +1735,11 @@ window.Cabinet = (() => {
     if (key === 'patronymic' && v) v = nm(v);
     const dd = key === 'death_date' ? v : p.death_date, bd = key === 'burial_date' ? v : p.burial_date;
     if ((key === 'burial_date' || key === 'death_date') && dd && bd && bd < dd) { Persons.toast('Дата поховання раніше дати загибелі — перевірте'); el.value = p[key] || ''; return; }
-    if (!(await updPerson(p.id, { [key]: v }))) { refreshStages(); return; }
+    const r = await updPerson(p.id, { [key]: v }, p[key] ?? null);
+    if (!r) { refreshStages(); return; }
+    if (r.theirs !== undefined) { p[key] = r.theirs; renderHead(); refreshStages(); return; }   // взяли чуже значення
     p[key] = v;
+    if (!navigator.onLine) { renderHead(); return; }
     if (key === 'burial_place') {   // населений пункт для карти визначає база — беремо результат
       const { data: bk } = await db.from('persons').select('burial_katottg').eq('id', p.id).maybeSingle();
       p.burial_katottg = bk ? bk.burial_katottg : null;
@@ -2014,13 +2048,46 @@ window.Cabinet = (() => {
     openCase(data);
   }
 
-  async function saveValue(key, value) {
+  // у справі є зміни, зроблені без зв’язку і не надіслані через чужі правки — показати й дати вибрати
+  function showCasePending(c) {
+    let box = $('case-pending');
+    if (!box) { box = document.createElement('div'); box.id = 'case-pending'; box.className = 'form-pending'; $('case-stages').before(box); }
+    const its = Outbox.items('cv').filter((x) => x.args.p_case === c.id && x.conflict);
+    if (!its.length) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false; box.innerHTML = '';
+    its.forEach((it) => {
+      const lab = (defs.find((d) => d.key === it.args.p_key) || {}).label || it.args.p_key;
+      const row = document.createElement('div');
+      row.innerHTML = `⚠ «<b></b>»: ваше (без зв’язку) — <q class="mine"></q>, зараз у справі — <q class="theirs"></q> (змінив(ла) <span class="who"></span>). <button type="button" class="btn-small" data-a="mine">Залишити моє</button> <button type="button" class="btn-small btn-link" data-a="theirs">Взяти чинне</button>`;
+      row.querySelector('b').textContent = lab;
+      row.querySelector('.mine').textContent = it.args.p_value || '(порожньо)';
+      row.querySelector('.theirs').textContent = it.conflict.value == null ? '(порожньо)' : it.conflict.value;
+      row.querySelector('.who').textContent = it.conflict.by || '—';
+      row.querySelector('[data-a="mine"]').onclick = () => { Outbox.drop('cv', it.key); c.base[it.args.p_key] = it.conflict.value; saveValue(it.args.p_key, it.args.p_value, true).then(() => showCasePending(c)); };
+      row.querySelector('[data-a="theirs"]').onclick = () => { Outbox.drop('cv', it.key); c.vals[it.args.p_key] = it.conflict.value; c.base[it.args.p_key] = it.conflict.value; refreshStages(); renderHead(); showCasePending(c); };
+      box.appendChild(row);
+    });
+  }
+
+  async function saveValue(key, value, force) {
     const c = current || shownCase; if (!c) return;   // так само: зберегти в справу, чиє поле редагували
-    const { error } = await db.from('case_values')
-      .upsert({ case_id: c.id, stage_key: key, value: value || null, source: 'app', updated_by: me, updated_at: new Date().toISOString() },
-        { onConflict: 'case_id,stage_key' });
-    if (error) { console.error(error); Persons.toast('Не вдалося зберегти'); return; }
-    c.vals[key] = value || null;
+    if (!c.base) c.base = { ...c.vals };
+    const prev = c.vals[key];
+    c.vals[key] = value || null;   // одразу в справі — навіть без зв’язку перемальовка не «зітре» введене
+    const res = await Outbox.send('cv', c.id + '|' + key,
+      { p_case: c.id, p_key: key, p_value: value || null, p_base: c.base[key] == null ? null : String(c.base[key]), p_force: !!force },
+      { title: c.journal_id, field: (defs.find((d) => d.key === key) || {}).label || key });
+    if (res.offline) { c.next = nextAction(c); renderHead(); return; }   // плашка внизу: «Немає зв’язку — N змін чекають»
+    if (res.data && res.data.conflict) {
+      const lab = (defs.find((d) => d.key === key) || {}).label || key;
+      const theirs = res.data.value == null ? '(порожньо)' : `«${res.data.value}»`;
+      if (confirm(`⚠ Поле «${lab}» у справі ${c.journal_id} тим часом змінив(ла) ${res.data.by} на ${theirs}.\n\nОК — залишити ВАШЕ значення «${value || ''}».\nСкасувати — взяти їхнє ${theirs}.`)) return saveValue(key, value, true);
+      c.vals[key] = res.data.value; c.base[key] = res.data.value;
+      c.next = nextAction(c); renderHead(); refreshStages(); loadHistory();
+      return;
+    }
+    if (res.error) { console.error(res.error); c.vals[key] = prev; Persons.toast('Не вдалося зберегти: ' + (res.error.message || '')); refreshStages(); return; }
+    c.base[key] = value || null;
     c.next = nextAction(c);
     Persons.toast('Збережено');
     renderHead(); refreshStages();
@@ -2040,7 +2107,11 @@ window.Cabinet = (() => {
       const rest = { ...patch }; delete rest.cell_id;
       if (!error && Object.keys(rest).length) ({ error } = await db.from('cases').update(rest).eq('id', c.id));
       if (!error && patch.cell_id && !mine) { Object.assign(c, patch); cases = cases.filter((x) => x.id !== c.id); Persons.toast('Справу передано в інший осередок'); closeCase(); load(); return; }
-    } else ({ error } = await db.from('cases').update(patch).eq('id', c.id));
+    } else {   // статус, виконавець тощо — через чергу: без зв’язку не губиться
+      const res = await Outbox.send('case', c.id + '|' + Object.keys(patch).sort().join(','), { id: c.id, patch }, { title: c.journal_id });
+      if (res.offline) { Object.assign(c, patch); if ('status' in patch) c.next = nextAction(c); renderHead(); refreshStages(); return true; }
+      error = res.error;
+    }
     if (error) { console.error(error); Persons.toast('Не вдалося зберегти' + (error.message && /осередок|доступу|перегляд/.test(error.message) ? ': ' + error.message : '')); return; }
     Object.assign(c, patch);
     if ('status' in patch) { c.next = nextAction(c); renderHead(); refreshStages(); }

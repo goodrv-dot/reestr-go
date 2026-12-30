@@ -25,6 +25,9 @@
   }
   function prep(c, kin) {
     c.vals = Object.fromEntries((c.case_values || []).map((v) => [v.stage_key, v.value]));
+    c.base = { ...c.vals };   // що було в базі (для перевірки «хтось змінив, поки ви редагували»)
+    // зміни, ще не надіслані (не було зв’язку), — показуємо як є, щоб оновлення списку їх не «стерло»
+    if (window.Outbox) Outbox.items('cv').forEach((x) => { if (x.args.p_case === c.id && !x.conflict) c.vals[x.args.p_key] = x.args.p_value || null; });
     c.kin = kin.get(c.person_id) || [];
     c.next = nextAction(c);
   }

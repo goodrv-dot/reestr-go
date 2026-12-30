@@ -71,13 +71,46 @@
     openCase(data);
   }
 
-  async function saveValue(key, value) {
+  // у справі є зміни, зроблені без зв’язку і не надіслані через чужі правки — показати й дати вибрати
+  function showCasePending(c) {
+    let box = $('case-pending');
+    if (!box) { box = document.createElement('div'); box.id = 'case-pending'; box.className = 'form-pending'; $('case-stages').before(box); }
+    const its = Outbox.items('cv').filter((x) => x.args.p_case === c.id && x.conflict);
+    if (!its.length) { box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false; box.innerHTML = '';
+    its.forEach((it) => {
+      const lab = (defs.find((d) => d.key === it.args.p_key) || {}).label || it.args.p_key;
+      const row = document.createElement('div');
+      row.innerHTML = `⚠ «<b></b>»: ваше (без зв’язку) — <q class="mine"></q>, зараз у справі — <q class="theirs"></q> (змінив(ла) <span class="who"></span>). <button type="button" class="btn-small" data-a="mine">Залишити моє</button> <button type="button" class="btn-small btn-link" data-a="theirs">Взяти чинне</button>`;
+      row.querySelector('b').textContent = lab;
+      row.querySelector('.mine').textContent = it.args.p_value || '(порожньо)';
+      row.querySelector('.theirs').textContent = it.conflict.value == null ? '(порожньо)' : it.conflict.value;
+      row.querySelector('.who').textContent = it.conflict.by || '—';
+      row.querySelector('[data-a="mine"]').onclick = () => { Outbox.drop('cv', it.key); c.base[it.args.p_key] = it.conflict.value; saveValue(it.args.p_key, it.args.p_value, true).then(() => showCasePending(c)); };
+      row.querySelector('[data-a="theirs"]').onclick = () => { Outbox.drop('cv', it.key); c.vals[it.args.p_key] = it.conflict.value; c.base[it.args.p_key] = it.conflict.value; refreshStages(); renderHead(); showCasePending(c); };
+      box.appendChild(row);
+    });
+  }
+
+  async function saveValue(key, value, force) {
     const c = current || shownCase; if (!c) return;   // так само: зберегти в справу, чиє поле редагували
-    const { error } = await db.from('case_values')
-      .upsert({ case_id: c.id, stage_key: key, value: value || null, source: 'app', updated_by: me, updated_at: new Date().toISOString() },
-        { onConflict: 'case_id,stage_key' });
-    if (error) { console.error(error); Persons.toast('Не вдалося зберегти'); return; }
-    c.vals[key] = value || null;
+    if (!c.base) c.base = { ...c.vals };
+    const prev = c.vals[key];
+    c.vals[key] = value || null;   // одразу в справі — навіть без зв’язку перемальовка не «зітре» введене
+    const res = await Outbox.send('cv', c.id + '|' + key,
+      { p_case: c.id, p_key: key, p_value: value || null, p_base: c.base[key] == null ? null : String(c.base[key]), p_force: !!force },
+      { title: c.journal_id, field: (defs.find((d) => d.key === key) || {}).label || key });
+    if (res.offline) { c.next = nextAction(c); renderHead(); return; }   // плашка внизу: «Немає зв’язку — N змін чекають»
+    if (res.data && res.data.conflict) {
+      const lab = (defs.find((d) => d.key === key) || {}).label || key;
+      const theirs = res.data.value == null ? '(порожньо)' : `«${res.data.value}»`;
+      if (confirm(`⚠ Поле «${lab}» у справі ${c.journal_id} тим часом змінив(ла) ${res.data.by} на ${theirs}.\n\nОК — залишити ВАШЕ значення «${value || ''}».\nСкасувати — взяти їхнє ${theirs}.`)) return saveValue(key, value, true);
+      c.vals[key] = res.data.value; c.base[key] = res.data.value;
+      c.next = nextAction(c); renderHead(); refreshStages(); loadHistory();
+      return;
+    }
+    if (res.error) { console.error(res.error); c.vals[key] = prev; Persons.toast('Не вдалося зберегти: ' + (res.error.message || '')); refreshStages(); return; }
+    c.base[key] = value || null;
     c.next = nextAction(c);
     Persons.toast('Збережено');
     renderHead(); refreshStages();
@@ -97,7 +130,11 @@
       const rest = { ...patch }; delete rest.cell_id;
       if (!error && Object.keys(rest).length) ({ error } = await db.from('cases').update(rest).eq('id', c.id));
       if (!error && patch.cell_id && !mine) { Object.assign(c, patch); cases = cases.filter((x) => x.id !== c.id); Persons.toast('Справу передано в інший осередок'); closeCase(); load(); return; }
-    } else ({ error } = await db.from('cases').update(patch).eq('id', c.id));
+    } else {   // статус, виконавець тощо — через чергу: без зв’язку не губиться
+      const res = await Outbox.send('case', c.id + '|' + Object.keys(patch).sort().join(','), { id: c.id, patch }, { title: c.journal_id });
+      if (res.offline) { Object.assign(c, patch); if ('status' in patch) c.next = nextAction(c); renderHead(); refreshStages(); return true; }
+      error = res.error;
+    }
     if (error) { console.error(error); Persons.toast('Не вдалося зберегти' + (error.message && /осередок|доступу|перегляд/.test(error.message) ? ': ' + error.message : '')); return; }
     Object.assign(c, patch);
     if ('status' in patch) { c.next = nextAction(c); renderHead(); refreshStages(); }

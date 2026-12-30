@@ -125,6 +125,7 @@
     $('case-notes').innerHTML = ''; $('case-history').innerHTML = '<li class="muted">Завантаження…</li>'; $('case-history').dataset.case = c.id;
     safe('renderHead', renderHead);
     safe('renderStages', renderStages);
+    safe('casePending', () => showCasePending(c));   // конфлікти змін, зроблених без зв’язку
     loadHistory();
   }
 

@@ -55,6 +55,11 @@ function showApp(operator, userId) {
     console.error(e);
   }
   try {
+    Outbox.init(db, userId);
+  } catch (e) {
+    console.error(e);
+  }
+  try {
     StaffStats.init(db, operator.role === "admin");
   } catch (e) {
     console.error(e);
@@ -239,6 +244,14 @@ $("login-form").addEventListener("submit", async (e) => {
   await enterWithSession(data.session);
 });
 async function logout(message) {
+  if (!message) {
+    if (!Outbox.beforeLogout()) return;
+  } else {
+    try {
+      Outbox.pause();
+    } catch (e) {
+    }
+  }
   stopIdleTimer();
   try {
     Presence.stop();

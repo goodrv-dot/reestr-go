@@ -19,7 +19,7 @@
   var needDialog = force || typeof HTMLDialogElement !== 'function' || !('showModal' in document.createElement('dialog'));
   window.__legacy = !modern;
 
-  var APP = ['config.js', 'options.js', 'ui.js', 'clienterr.js', 'festive.js', 'validation.js', 'filters.js', 'segments.js', 'picker.js', 'merge.js', 'persons.js',
+  var APP = ['config.js', 'options.js', 'ui.js', 'outbox.js', 'clienterr.js', 'festive.js', 'validation.js', 'filters.js', 'segments.js', 'picker.js', 'merge.js', 'persons.js',
     'export.js', 'import.js', 'mfa.js', 'staff.js', 'ua-map.js', 'dashboard.js', 'cabinet.js', 'lists.js', 'kids.js', 'presence.js', 'quicklinks.js', 'calendar.js', 'stats.js', 'doviday.js', 'theme.js', 'notes.js', 'map.js',
     'feedback.js', 'nav.js', 'app.js'];
   var list = ['polyfills.js'];

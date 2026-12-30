@@ -51,6 +51,7 @@ function showApp(operator, userId) {
   erp.hidden = !erpUrl; // бачать усі співробітники
   if (!erp.hidden) erp.href = erpUrl;
   try { Doviday.init(db); } catch (e) { console.error(e); }   // «Доповіді ↗» — лише учасникам «Доповідей»
+  try { Outbox.init(db, userId); } catch (e) { console.error(e); }   // черга збереження: досилає зміни, зроблені без зв’язку
   try { StaffStats.init(db, operator.role === 'admin'); } catch (e) { console.error(e); }   // «📊 Моя робота» + облік активного часу
   Persons.init(db, operator).then(() => {
     if (!window.__exp) {
@@ -215,6 +216,8 @@ $('login-form').addEventListener('submit', async (e) => {
 
 // ---------- Вихід ----------
 async function logout(message) {
+  // ручний вихід: незбережені (без зв’язку) зміни — попередити й видалити; автовихід — лишити до наступного входу
+  if (!message) { if (!Outbox.beforeLogout()) return; } else { try { Outbox.pause(); } catch { /* ок */ } }
   stopIdleTimer();
   try { Presence.stop(); } catch { /* ок */ }
   try { QuickLinks.stop(); } catch { /* ок */ }

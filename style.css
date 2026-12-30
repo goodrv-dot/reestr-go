@@ -1662,3 +1662,15 @@ button.st-tile[aria-pressed="true"] { border-color: var(--sea); background: rgba
 .st-drill-list a { color: var(--ink); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .st-drill-list a:hover { color: var(--sea); text-decoration: underline; }
 .st-drill-list .muted { white-space: nowrap; font-size: 0.78rem; }
+
+/* Слабкий зв’язок: плашка стану збереження й рядок біля «Зберегти» */
+.net-pill { position: fixed; z-index: 55; left: 1rem; bottom: 1rem; padding: 0.4rem 0.8rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600;
+  box-shadow: 0 6px 18px rgba(0,0,0,.2); background: #133c55; color: #fff; max-width: 92vw; }
+.net-pill[hidden] { display: none; }
+.net-pill[data-state="ok"] { background: #2e7d4f; }
+.net-pill[data-state="wait"], .net-pill[data-state="conflict"] { background: #b7791f; }
+.form-net { font-size: 0.85rem; font-weight: 600; }
+.form-net[data-state="ok"] { color: #2e7d4f; }
+.form-net[data-state="wait"], .form-net[data-state="conflict"] { color: #b7791f; }
+.form-pending { margin: 0.5rem 0; padding: 0.55rem 0.75rem; border-radius: 8px; background: #fff7e0; border: 1px solid #e8c56a; font-size: 0.9rem; }
+.form-pending[hidden] { display: none; }

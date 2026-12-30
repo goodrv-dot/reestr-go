@@ -27,13 +27,19 @@ window.tabLink = (el, href, go) => {
 };
 window.personHref = (id) => "?person=" + encodeURIComponent(id);
 window.caseHref = (jid) => "?case=" + encodeURIComponent(jid);
-window.Persons = /* @__PURE__ */ (() => {
+window.Persons = (() => {
   let db = null;
   let isAdmin = false;
   let operator = null;
   let started = false;
   let editingId = null;
   let editingConsentAt = null;
+  let editingUpdatedAt = null;
+  let newPersonId = null;
+  const uuid = () => window.crypto && crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (ch) => {
+    const r = crypto.getRandomValues(new Uint8Array(1))[0] & 15;
+    return (ch === "x" ? r : r & 3 | 8).toString(16);
+  });
   let extraKeep = [];
   let programRoles = /* @__PURE__ */ new Map();
   const PAGE_SIZE = 100;
@@ -175,6 +181,7 @@ window.Persons = /* @__PURE__ */ (() => {
       <button type="button" class="btn-link btn-remove">Прибрати</button>`;
     const q = (k) => row.querySelector(`[data-k="${k}"]`);
     row.dataset.personId = r.related_person_id || "";
+    row.dataset.created = r.created_at || "";
     const showLink = () => {
       const linked = !!row.dataset.personId;
       row.querySelector('[data-act="open"]').hidden = !linked;
@@ -334,6 +341,7 @@ window.Persons = /* @__PURE__ */ (() => {
   function addChildRow(c = {}) {
     const n = ++rowSeq;
     const row = document.createElement("div");
+    row.dataset.cid = c.id || uuid();
     row.className = "row-card row-card-compact";
     row.dataset.kind = "child";
     row.innerHTML = `
@@ -1079,6 +1087,10 @@ window.Persons = /* @__PURE__ */ (() => {
     setFormError("");
     editingId = id;
     editingConsentAt = null;
+    editingUpdatedAt = null;
+    newPersonId = id ? null : uuid();
+    $("form-pending").hidden = true;
+    formNet("");
     $("consent-date").textContent = "";
     extraKeep = [];
     programRoles = /* @__PURE__ */ new Map();
@@ -1094,6 +1106,7 @@ window.Persons = /* @__PURE__ */ (() => {
         return;
       }
       fillForm(data);
+      showPending(id, data);
       $("form-title").textContent = [data.last_name, data.first_name, data.patronymic].filter(Boolean).join(" ");
       const pids = (data.person_programs || []).map((x) => x.program_id);
       const mids = (data.person_programs || []).filter((x) => x.role === "main").map((x) => x.program_id);
@@ -1394,6 +1407,8 @@ window.Persons = /* @__PURE__ */ (() => {
     (p.military_relations || []).sort((a, b) => a.created_at.localeCompare(b.created_at)).forEach((r) => addRelationRow(r));
     (p.children || []).sort((a, b) => a.birth_date.localeCompare(b.birth_date)).forEach((c) => addChildRow(c));
     editingConsentAt = p.consent_pd_at;
+    editingUpdatedAt = p.updated_at || null;
+    formNet("");
     if (p.consent_pd_at) {
       $("consent-date").textContent = `надано ${new Date(p.consent_pd_at).toLocaleDateString("uk-UA")}`;
     }
@@ -1411,6 +1426,63 @@ window.Persons = /* @__PURE__ */ (() => {
     dirty = false;
     paintDirty();
   }
+  function formNet(st) {
+    const el = $("form-net");
+    if (!el) return;
+    el.dataset.state = st || "";
+    el.textContent = st === "ok" ? "✓ Збережено" : st === "wait" ? "⚠ Немає зв’язку — зміни чекають і надішлються самі" : st === "conflict" ? "⚠ Конфлікт з чужими змінами" : st === "saving" ? "⏳ Зберігається…" : "";
+  }
+  function showPending(id, base) {
+    const box = $("form-pending");
+    if (!box) return;
+    const it = (window.Outbox ? Outbox.items("person") : []).find((x) => x.key === id);
+    if (!it) {
+      box.hidden = true;
+      box.innerHTML = "";
+      return;
+    }
+    const when = new Date(it.at).toLocaleString("uk-UA", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    box.hidden = false;
+    box.innerHTML = it.conflict ? `⚠ Ваші зміни від ${when} (без зв’язку) не надіслано: картку тим часом змінив(ла) ${it.conflict.by || "інший співробітник"}${it.conflict.error ? " (" + it.conflict.error + ")" : ""}. <button type="button" class="btn-small" data-a="fill">Підставити мої зміни у форму</button> <button type="button" class="btn-small btn-link" data-a="drop">Відкинути мої</button>` : `⏳ Є ваші зміни від ${when}, збережені без зв’язку — надішлються самі, щойно з’явиться зв’язок. <button type="button" class="btn-small" data-a="fill">Показати їх у формі</button> <button type="button" class="btn-small btn-link" data-a="drop">Відкинути</button>`;
+    box.querySelector('[data-a="fill"]').onclick = () => {
+      const a = it.args;
+      $("relations-list").innerHTML = "";
+      $("children-list").innerHTML = "";
+      fillForm({
+        ...base || {},
+        ...a.p_rec,
+        id,
+        person_veteran_statuses: (a.p_vet || []).map((status) => ({ status })),
+        military_relations: a.p_rel || [],
+        children: a.p_children || []
+      });
+      programRoles = new Map((a.p_prog || []).map((x) => [x.program_id, x.role]));
+      dirty = true;
+      paintDirty();
+      Outbox.drop("person", id);
+      box.hidden = true;
+      toast("Ваші зміни підставлено у форму — перевірте й натисніть «Зберегти»");
+    };
+    box.querySelector('[data-a="drop"]').onclick = () => {
+      if (confirm("Відкинути ваші незбережені зміни цієї картки?")) {
+        Outbox.drop("person", id);
+        box.hidden = true;
+      }
+    };
+  }
+  if (window.Outbox) Outbox.on((it, what, data) => {
+    if (it.kind !== "person") return;
+    if (it.key === (editingId || newPersonId) && !$("form-view").hidden) {
+      if (what === "sent") {
+        editingId = data && data.id || editingId;
+        editingUpdatedAt = data && data.updated_at || editingUpdatedAt;
+        formNet("ok");
+        markClean();
+        $("form-pending").hidden = true;
+      } else showPending(it.key);
+    }
+    if (what === "conflict") toast(`⚠ Картку «${it.meta && it.meta.title || ""}» тим часом змінив(ла) ${data.by || "інший співробітник"} — ваші зміни без зв’язку НЕ надіслано. Відкрийте картку, щоб вирішити.`);
+  });
   function markDirty(e) {
     if (!e.isTrusted || !formOpen() || dirty) return;
     dirty = true;
@@ -1601,7 +1673,8 @@ window.Persons = /* @__PURE__ */ (() => {
         related_unit_code: q("related_unit_code").trim() || null,
         related_death_date: null,
         related_burial_date: null,
-        related_burial_place: null
+        related_burial_place: null,
+        created_at: row.dataset.created || null
       };
       if (OPT.deceased_statuses.includes(r.related_status)) {
         const dd = V.checkBirthDate(q("related_death_date"));
@@ -1671,6 +1744,7 @@ window.Persons = /* @__PURE__ */ (() => {
       }
       const name = row.querySelector('[data-k="full_name"]').value.trim();
       children.push({
+        id: row.dataset.cid,
         birth_date: bd.value,
         full_name: name || null,
         sex: row.querySelector('[data-k="sex"]').value,
@@ -1731,46 +1805,48 @@ window.Persons = /* @__PURE__ */ (() => {
     rec.consent_pd_at = f.consent_pd.checked ? editingConsentAt || (/* @__PURE__ */ new Date()).toISOString() : null;
     $("save-btn").disabled = true;
     const wasNewSave = !editingId;
-    const res = editingId ? await db.from("persons").update(rec).eq("id", editingId).select("id").single() : await db.from("persons").insert(rec).select("id").single();
-    let error = res.error;
-    if (!error) {
-      const personId = res.data.id;
-      editingId = personId;
-      const del = await db.from("person_veteran_statuses").delete().eq("person_id", personId);
-      error = del.error;
-      if (!error && vetStatuses.length) {
-        const ins = await db.from("person_veteran_statuses").insert(vetStatuses.map((status) => ({ person_id: personId, status })));
-        error = ins.error;
-      }
-      if (!error) error = (await db.from("military_relations").delete().eq("person_id", personId)).error;
-      if (!error && relations.length) {
-        error = (await db.from("military_relations").insert(relations.map((r) => ({ ...r, person_id: personId })))).error;
-      }
-      if (!error) error = (await db.from("person_programs").delete().eq("person_id", personId)).error;
-      if (!error && programIds.length) {
-        error = (await db.from("person_programs").insert(programIds.map((program_id) => ({
-          person_id: personId,
-          program_id,
-          role: programRoles.get(program_id) || (rec.is_extra ? "linked" : "main")
-        })))).error;
-      }
-      if (!error) error = (await db.from("children").delete().eq("person_id", personId)).error;
-      if (!error && children.length) {
-        error = (await db.from("children").insert(children.map((c) => ({ ...c, person_id: personId })))).error;
-      }
-    }
+    const programs2 = programIds.map((program_id) => ({ program_id, role: programRoles.get(program_id) || (rec.is_extra ? "linked" : "main") }));
+    const args = { p_id: editingId || newPersonId, p_rec: rec, p_vet: vetStatuses, p_rel: relations, p_prog: programs2, p_children: children, p_expected: editingId ? editingUpdatedAt : null, p_force: !!opt.force };
+    formNet("saving");
+    const res = await PersonOutbox.send(args);
     $("save-btn").disabled = false;
+    if (res.offline) {
+      setFormError("");
+      formNet("wait");
+      markClean();
+      toast("Немає зв’язку — зміни збережено на пристрої й буде надіслано автоматично");
+      return false;
+    }
+    if (res.data && res.data.conflict) {
+      const who = res.data.by || "інший співробітник";
+      const fl = (res.data.fields || []).map((k) => H_LABELS[k] || k).slice(0, 8).join(", ");
+      formNet("conflict");
+      const over = confirm(`⚠ Поки ви редагували, цю картку змінив(ла) ${who}${fl ? ` (поля: ${fl})` : ""}.
+
+ОК — зберегти ВАШІ зміни поверх (їхні зміни в цих полях буде замінено).
+Скасувати — нічого не зберігати: картка лишиться відкритою, відкрийте її ще раз в іншій вкладці й перенесіть свої правки.`);
+      if (over) return save(null, { ...opt, force: true });
+      setFormError(`Не збережено: картку змінив(ла) ${who}. Ваші правки лишились у формі.`);
+      return false;
+    }
+    const error = res.error;
+    if (!error && res.data && res.data.id) {
+      editingId = res.data.id;
+      editingUpdatedAt = res.data.updated_at || editingUpdatedAt;
+    }
     if (error) {
       console.error(error);
+      formNet("");
       if (error.code === "23505") {
         setHint("phone", "Особа з таким телефоном уже є в реєстрі");
         setFormError("Такий телефон уже є в реєстрі. Знайдіть цю особу через пошук.");
         showPhoneOwner(rec.phone, editingId);
       } else {
-        setFormError("Не вдалося зберегти. Перевірте інтернет і спробуйте ще раз.");
+        setFormError("Не вдалося зберегти: " + (error.message || "помилка") + ". Ваші правки лишились у формі.");
       }
       return false;
     }
+    formNet("ok");
     toast(wasNewSave ? "Особу додано" : "Зміни збережено");
     markClean();
     if (!opt.stay) closeForm();

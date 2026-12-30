@@ -13,7 +13,7 @@ window.Staff = (() => {
 
   // «Контакти підрозділу» → Excel: перелік для операторів (що лишити, що прибрати, як правильно записати)
   async function unitContactsXlsx(btn) {
-    if (!window.XLSX) { alert('Модуль Excel ще завантажується — спробуйте за кілька секунд'); return; }
+    try { await window.needXLSX(); } catch (e) { alert(e.message); return; }
     btn.disabled = true; const t = btn.textContent; btn.textContent = '⏳ Готуємо…';
     try {
       const { data, error } = await db.rpc('unit_contacts_report');

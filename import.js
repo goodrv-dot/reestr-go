@@ -1457,6 +1457,7 @@ window.Importer = (() => {
     $('imp-status').textContent = 'Читаємо файл…';
     $('imp-result').hidden = true;
     try {
+      await window.needXLSX();
       const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
       // аркуш із даними: перший, чий заголовок підходить під якийсь шаблон (у шаблонах першим іде «Як заповнювати»)
       const sheetRows = (n) => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: null });
@@ -1815,7 +1816,8 @@ window.Importer = (() => {
   }
 
   // ---------- Файл помилок ----------
-  function downloadErrors() {
+  async function downloadErrors() {
+    try { await window.needXLSX(); } catch (e) { alert(e.message); return; }
     const bad = records.filter((r) => r.state === 'error');
     const aoa = [['Причина', ...header]];
     bad.forEach((r) => r.rows.forEach((row) => aoa.push([r.errors.join('; '), ...(rawRows[row - 2] || [])])));

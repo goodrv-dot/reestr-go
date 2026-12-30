@@ -5,6 +5,8 @@
 // Перевірити старий режим у будь-якому браузері: додати до адреси ?legacy=1
 // ============================================================
 (function () {
+  // шрифт заголовків — не чекаємо на нього (на слабкому зв’язку сервер шрифтів відповідає довго): спершу показуємо екран
+  try { var fl = document.getElementById('font-css'); if (fl) { var on = function () { fl.media = 'all'; }; if (fl.sheet) on(); else fl.addEventListener('load', on); } } catch (e) { /* ок */ }
   // оформлення (тема й розмір тексту) — одразу, щоб не блимало
   try { var th = localStorage.getItem('ui_theme'), fs = localStorage.getItem('ui_fs'); if (th) document.documentElement.setAttribute('data-theme', th); if (fs) document.documentElement.setAttribute('data-fs', fs); } catch (e) { /* без сховища — типове */ }
   var me = document.currentScript || document.querySelector('script[src*="boot.js"]');
@@ -23,7 +25,17 @@
   var list = ['polyfills.js'];
   if (needDialog) list.push('vendor/dialog-polyfill-0.5.6.js');
   list.push(modern ? 'vendor/supabase-2.117.3.js' : 'legacy/vendor/supabase-2.117.3.js');
-  list.push('vendor/xlsx-0.18.5.full.min.js');
+  // Excel (300 КБ) — не при старті, а коли вперше знадобиться: window.needXLSX() (див. нижче)
+  window.needXLSX = function () {
+    if (window.XLSX) return Promise.resolve(window.XLSX);
+    if (!window.__xlsxP) window.__xlsxP = new Promise(function (ok, bad) {
+      var s = document.createElement('script'); s.src = 'vendor/xlsx-0.18.5.full.min.js';
+      s.onload = function () { ok(window.XLSX); };
+      s.onerror = function () { window.__xlsxP = null; bad(new Error('Не вдалося завантажити модуль Excel — перевірте зв’язок і спробуйте ще раз')); };
+      document.head.appendChild(s);
+    });
+    return window.__xlsxP;
+  };
   APP.forEach(function (f) { list.push(modern ? f : 'legacy/' + f); });
 
   if (needDialog) {
@@ -33,8 +45,12 @@
   }
   // document.write — скрипти виконуються по черзі ще під час розбору сторінки (як звичайні <script>),
   // тож DOMContentLoaded і load працюють як раніше
+  // Спершу «попередні завантаження» всіх файлів — браузер качає їх ОДНОЧАСНО (на слабкому зв’язку це −10 с),
+  // а виконуються вони все одно по черзі, як і раніше.
   var html = '';
-  list.forEach(function (f) { html += '<script src="' + f + (/^vendor\//.test(f) ? '' : '?v=' + V) + '"><\/script>'; });
+  var url = function (f) { return f + (/^vendor\//.test(f) ? '' : '?v=' + V); };
+  list.forEach(function (f) { html += '<link rel="preload" as="script" href="' + url(f) + '">'; });
+  list.forEach(function (f) { html += '<script src="' + url(f) + '"><\/script>'; });
   if (needDialog) html += '<script src="dialog-init.js?v=' + V + '"><\/script>';
   document.write(html);
 })();

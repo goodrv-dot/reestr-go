@@ -46,6 +46,12 @@ window.Exporter = /* @__PURE__ */ (() => {
   };
   async function exportExcel() {
     var _a, _b;
+    try {
+      await window.needXLSX();
+    } catch (e) {
+      Persons.toast(e.message);
+      return;
+    }
     const btn = $("export-excel-btn");
     btn.disabled = true;
     btn.textContent = "Готуємо…";

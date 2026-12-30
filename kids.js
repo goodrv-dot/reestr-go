@@ -308,7 +308,8 @@ window.Kids = (() => {
     const ids = [...new Set(cur.map((r) => r.parent_id))];
     Lists.addDialog({ ids, label: `Батьки дітей з вкладки «Діти»: ${ids.length} родин (${cur.length} дітей)` });
   }
-  function excel() {
+  async function excel() {
+    try { await window.needXLSX(); } catch (e) { toast(e.message); return; }
     if (!cur.length) { toast('Нікого не обрано фільтрами'); return; }
     const regions = Persons.ctx().regions;
     const aoa = [['Дитина (ПІБ)', 'Дата народження', 'Вік', 'Стать', 'Інтереси', 'Особливі потреби', 'Статус участі', 'Участь у програмах',

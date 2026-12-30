@@ -7,8 +7,10 @@ window.Staff = /* @__PURE__ */ (() => {
   let me = null;
   let mfaStatus = {};
   async function unitContactsXlsx(btn2) {
-    if (!window.XLSX) {
-      alert("Модуль Excel ще завантажується — спробуйте за кілька секунд");
+    try {
+      await window.needXLSX();
+    } catch (e) {
+      alert(e.message);
       return;
     }
     btn2.disabled = true;

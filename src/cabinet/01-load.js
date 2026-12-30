@@ -81,10 +81,32 @@
     const closedNames = statuses.filter((x) => x.closed).map((x) => x.name);
     const inList = `(${closedNames.map((n) => `"${n.replace(/"/g, '')}"`).join(',')})`;
     const skipClosed = !withClosed && closedNames.length;
-    if (skipClosed) {
-      const { count } = await db.from('cases').select('id', { count: 'exact', head: true }).eq('module', module).in('status', closedNames);
-      closedTotal = count || 0;
-    }
+    const closedP = skipClosed ? db.from('cases').select('id', { count: 'exact', head: true }).eq('module', module).in('status', closedNames) : null;   // лічильник закритих — паралельно
+    // паралельно зі справами (на слабкому зв’язку кожен запит — окреме очікування): переглянуті, особисті мітки, місце загибелі
+    const sideP = Promise.all([
+      db.from('case_seen').select('case_id, seen_at'),
+      (async () => {   // особисті кольорові мітки (кожен співробітник бачить лише свої)
+        const mk = new Map();
+        for (let from = 0; ; from += 1000) {
+          const { data, error } = await db.from('case_marks').select('case_id, colors').order('case_id').range(from, from + 999);
+          if (error) { console.error(error); break; }
+          (data || []).forEach((r) => mk.set(r.case_id, r.colors || []));
+          if (!data || data.length < 1000) break;
+        }
+        return mk;
+      })(),
+      (async () => {   // місце загибелі (лише 200): область / населений пункт — для фільтрів
+        const dg = new Map();
+        if (module !== '200') return dg;
+        for (let from = 0; ; from += 1000) {
+          const { data, error } = await db.from('case_death_geo').select('case_id, oblast, place').order('case_id').range(from, from + 999);
+          if (error) { console.error(error); break; }
+          (data || []).forEach((r) => { if (r.oblast || r.place) dg.set(r.case_id, { o: r.oblast || '', p: r.place || '' }); });
+          if (!data || data.length < 1000) break;
+        }
+        return dg;
+      })()
+    ]);
     const list = [];
     for (let from = 0; ; from += 1000) {
       let q = db.from('cases').select(CASE_SEL).eq('module', module);
@@ -98,27 +120,8 @@
     // родина: перший пов’язаний родич (отримувач)
     const kin = await fetchKin(list.map((c) => c.person_id));
     if (!skipClosed) closedTotal = 0;
-    const sn = await db.from('case_seen').select('case_id, seen_at');
-    // особисті кольорові мітки (кожен співробітник бачить лише свої)
-    const mk = new Map();
-    {
-      for (let from = 0; ; from += 1000) {
-        const { data, error } = await db.from('case_marks').select('case_id, colors').order('case_id').range(from, from + 999);
-        if (error) { console.error(error); break; }
-        (data || []).forEach((r) => mk.set(r.case_id, r.colors || []));
-        if (!data || data.length < 1000) break;
-      }
-    }
-    // місце загибелі (лише 200): область / населений пункт — для фільтрів
-    const dg = new Map();
-    if (module === '200') {
-      for (let from = 0; ; from += 1000) {
-        const { data, error } = await db.from('case_death_geo').select('case_id, oblast, place').order('case_id').range(from, from + 999);
-        if (error) { console.error(error); break; }
-        (data || []).forEach((r) => { if (r.oblast || r.place) dg.set(r.case_id, { o: r.oblast || '', p: r.place || '' }); });
-        if (!data || data.length < 1000) break;
-      }
-    }
+    if (closedP) closedTotal = (await closedP).count || 0;
+    const [sn, mk, dg] = await sideP;   // мітки, «переглянуто», місце загибелі — вантажились паралельно зі справами
     if (my !== loadSeq) return;
     dgeo = dg;
     marks = mk;

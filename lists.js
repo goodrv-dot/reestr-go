@@ -397,7 +397,8 @@ window.Lists = (() => {
     setTimeout(() => window.print(), 50);
   }
 
-  function excel() {
+  async function excel() {
+    try { await window.needXLSX(); } catch (e) { Persons.toast(e.message); return; }
     if (!members.length) { toast('У списку ще нікого немає'); return; }
     const cols = pickedCols();
     const aoa = [['№', ...cols.map(([, h]) => h)], ...members.map((m, i) => [i + 1, ...cols.map(([, , f]) => f(m))])];

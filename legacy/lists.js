@@ -615,7 +615,13 @@ window.Lists = /* @__PURE__ */ (() => {
     logExport("Друк", members.length);
     setTimeout(() => window.print(), 50);
   }
-  function excel() {
+  async function excel() {
+    try {
+      await window.needXLSX();
+    } catch (e) {
+      Persons.toast(e.message);
+      return;
+    }
     if (!members.length) {
       toast("У списку ще нікого немає");
       return;
